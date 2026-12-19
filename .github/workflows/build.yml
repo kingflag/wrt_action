@@ -175,6 +175,15 @@ jobs:
             -o /tmp/init_build_environment.sh
           sudo -E bash /tmp/init_build_environment.sh
 
+          # The ImmortalWrt init script replaces APT sources and performs a full
+          # upgrade, so install the tiny U-Boot toolchain again afterwards.
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y --no-install-recommends \
+            gcc-aarch64-linux-gnu device-tree-compiler qemu-user-static rename
+          command -v aarch64-linux-gnu-gcc
+          aarch64-linux-gnu-gcc --version | head -n 1
+          command -v npm
+
           sudo apt-get -qq clean
           sudo timedatectl set-timezone "$TZ" || true
           df -hT
