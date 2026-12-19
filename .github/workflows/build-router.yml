@@ -1,0 +1,253 @@
+name: Build Router Firmware
+
+run-name: Build ${{ inputs.router }} firmware
+
+on:
+  workflow_dispatch:
+    inputs:
+      router:
+        description: 'Router branch name (lowercase, for example aigo-ags21)'
+        required: true
+        default: 'aigo-ags21'
+        type: string
+      source_ref:
+        description: 'Optional ImmortalWrt source branch/tag override; leave empty to use the router profile'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-router-${{ inputs.router }}
+  cancel-in-progress: true
+
+env:
+  TZ: Asia/Shanghai
+
+jobs:
+  build:
+    name: Build ${{ inputs.router }} firmware
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    env:
+      ROUTER: ${{ inputs.router }}
+      MANUAL_SOURCE_REF: ${{ inputs.source_ref }}
+
+    steps:
+      - name: Validate router branch
+        run: |
+          set -euo pipefail
+          if [[ ! "$ROUTER" =~ ^[a-z0-9][a-z0-9-]{1,62}$ ]]; then
+            echo "::error title=Invalid router id::Use a lowercase branch name made of letters, digits and hyphens."
+            exit 1
+          fi
+          if ! git ls-remote --exit-code --heads \
+            "https://github.com/${GITHUB_REPOSITORY}.git" "refs/heads/${ROUTER}" >/dev/null; then
+            echo "::error title=Unknown router::No branch named ${ROUTER} exists in ${GITHUB_REPOSITORY}."
+            exit 1
+          fi
+
+      - name: Checkout router profile
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.router }}
+          path: profile
+
+      - name: Load router profile
+        run: |
+          set -euo pipefail
+          profile="$GITHUB_WORKSPACE/profile"
+
+          for file in README.md router.env required-config.txt required-artifacts.txt; do
+            if [[ ! -f "$profile/$file" ]]; then
+              echo "::error title=Incomplete router profile::Branch ${ROUTER} is missing ${file}."
+              exit 1
+            fi
+          done
+
+          set -a
+          . "$profile/router.env"
+          set +a
+
+          : "${ROUTER_NAME:?router.env must define ROUTER_NAME}"
+          : "${SOURCE_REPO:?router.env must define SOURCE_REPO}"
+          : "${SOURCE_REF:?router.env must define SOURCE_REF}"
+          : "${CONFIG_FILE:?router.env must define CONFIG_FILE}"
+          : "${ARTIFACT_GLOB:?router.env must define ARTIFACT_GLOB}"
+
+          if [[ -n "${MANUAL_SOURCE_REF:-}" ]]; then
+            SOURCE_REF="$MANUAL_SOURCE_REF"
+          fi
+
+          if [[ ! "$SOURCE_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+            echo "::error title=Invalid SOURCE_REPO::Expected owner/repository."
+            exit 1
+          fi
+          if [[ ! "$SOURCE_REF" =~ ^[A-Za-z0-9._/-]+$ || "$SOURCE_REF" == *..* ]]; then
+            echo "::error title=Invalid SOURCE_REF::Use a branch name or tag without spaces or '..'."
+            exit 1
+          fi
+          if [[ "$CONFIG_FILE" == /* || "$CONFIG_FILE" == *..* || ! -f "$profile/$CONFIG_FILE" ]]; then
+            echo "::error title=Invalid CONFIG_FILE::${CONFIG_FILE} does not exist in branch ${ROUTER}."
+            exit 1
+          fi
+
+          {
+            echo "ROUTER_NAME=$ROUTER_NAME"
+            echo "SOURCE_REPO=$SOURCE_REPO"
+            echo "SOURCE_REF=$SOURCE_REF"
+            echo "CONFIG_FILE=$CONFIG_FILE"
+            echo "ARTIFACT_GLOB=$ARTIFACT_GLOB"
+            echo "PROFILE_DIR=$profile"
+          } >> "$GITHUB_ENV"
+
+          {
+            echo "### Router profile"
+            echo ""
+            echo "- Router: **${ROUTER_NAME}** (\`${ROUTER}\`)"
+            echo "- Source: \`${SOURCE_REPO}\` @ \`${SOURCE_REF}\`"
+            echo "- Config: \`${CONFIG_FILE}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check runner resources
+        run: |
+          df -hT
+          free -h
+          nproc
+
+      - name: Free disk space and install build dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/lib/jvm
+          sudo docker image prune --all --force || true
+
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y --no-install-recommends \
+            bc build-essential bison ca-certificates curl dos2unix file flex \
+            gawk gettext git libelf-dev libfuse-dev libncurses-dev libssl-dev \
+            python3 rsync unzip xsltproc zlib1g-dev
+
+          curl -fsSL https://build-scripts.immortalwrt.org/init_build_environment.sh \
+            -o /tmp/init_build_environment.sh
+          sudo -E bash /tmp/init_build_environment.sh
+
+          sudo apt-get -qq clean
+          sudo timedatectl set-timezone "$TZ" || true
+          df -hT
+          free -h
+
+      - name: Clone ImmortalWrt source
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /workdir
+          sudo chown "$USER":"$USER" /workdir
+          git clone --depth=1 --single-branch --branch "$SOURCE_REF" \
+            "https://github.com/${SOURCE_REPO}.git" /workdir/openwrt
+          cd /workdir/openwrt
+          git log -1 --format='Building %H %s'
+          echo "SOURCE_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - name: Update and install feeds
+        run: |
+          set -euo pipefail
+          cd /workdir/openwrt
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Load build configuration
+        run: |
+          set -euo pipefail
+          cp "$PROFILE_DIR/$CONFIG_FILE" /workdir/openwrt/.config
+          cd /workdir/openwrt
+          make defconfig
+
+          missing=0
+          while IFS= read -r symbol; do
+            [[ -z "$symbol" || "$symbol" == \#* ]] && continue
+            if grep -qx "CONFIG_${symbol}=y" .config; then
+              echo "CONFIG_${symbol}=y"
+            else
+              echo "::error title=Missing build symbol::CONFIG_${symbol}=y is not enabled for ${ROUTER}."
+              missing=1
+            fi
+          done < "$PROFILE_DIR/required-config.txt"
+          if [[ "$missing" -ne 0 ]]; then
+            exit 1
+          fi
+
+      - name: Download package sources
+        run: |
+          cd /workdir/openwrt
+          make download -j"$(nproc)" || make download -j1 V=s
+
+      - name: Build OpenWrt U-Boot and firmware
+        run: |
+          cd /workdir/openwrt
+          make -j"$(nproc)" || make -j1 V=s
+
+      - name: Verify and collect build artifacts
+        run: |
+          set -euo pipefail
+          cd /workdir/openwrt
+          out="bin/targets/mediatek/filogic"
+
+          ls -lh "$out"
+          while IFS= read -r pattern; do
+            [[ -z "$pattern" || "$pattern" == \#* ]] && continue
+            compgen -G "$out/$pattern" >/dev/null || {
+              echo "::error title=Missing build artifact::No file matches $pattern"
+              exit 1
+            }
+          done < "$PROFILE_DIR/required-artifacts.txt"
+
+          shopt -s nullglob
+          files=( "$out"/$ARTIFACT_GLOB )
+          if [[ "${#files[@]}" -eq 0 ]]; then
+            echo "::error title=No artifacts::No files match ARTIFACT_GLOB=$ARTIFACT_GLOB"
+            exit 1
+          fi
+
+          rm -rf dist
+          mkdir -p dist
+          cp "${files[@]}" dist/
+          cp "$out"/profiles.json dist/ 2>/dev/null || true
+          cp "$out"/sha256sums dist/upstream-sha256sums 2>/dev/null || true
+          cp .config dist/build.config
+          cp "$PROFILE_DIR/README.md" dist/ROUTER_README.md
+          cp "$PROFILE_DIR/router.env" dist/router.env
+          cp "$PROFILE_DIR/required-config.txt" dist/required-config.txt
+          cp "$PROFILE_DIR/required-artifacts.txt" dist/required-artifacts.txt
+
+          {
+            echo "router=${ROUTER}"
+            echo "router_name=${ROUTER_NAME}"
+            echo "source_repo=${SOURCE_REPO}"
+            echo "source_ref=${SOURCE_REF}"
+            echo "source_commit=${SOURCE_COMMIT}"
+            echo "workflow_run_id=${GITHUB_RUN_ID}"
+            echo "workflow_run_number=${GITHUB_RUN_NUMBER}"
+          } > dist/build-info.txt
+
+          (
+            cd dist
+            find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f\n' \
+              | sort \
+              | xargs sha256sum > SHA256SUMS
+          )
+
+          echo '--- artifacts ---'
+          ls -lh dist
+          cat dist/SHA256SUMS
+
+      - name: Upload firmware artifacts
+        uses: actions/upload-artifact@v5
+        with:
+          name: immortalwrt-${{ inputs.router }}-${{ github.run_number }}
+          path: /workdir/openwrt/dist
+          if-no-files-found: error
+          retention-days: 30
