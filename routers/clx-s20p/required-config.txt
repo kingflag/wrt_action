@@ -1,0 +1,8 @@
+TARGET_DEVICE_mediatek_filogic_DEVICE_clx_s20p
+TARGET_ROOTFS_INITRAMFS
+TARGET_ROOTFS_SQUASHFS
+PACKAGE_luci
+PACKAGE_u-boot-mt7986_clx_s20p
+PACKAGE_kmod-mt7915e
+PACKAGE_kmod-mt7986-firmware
+PACKAGE_mt7986-wo-firmware

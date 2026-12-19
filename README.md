@@ -13,6 +13,7 @@ isolated while the build logic stays in one place.
 | Router | Branch | ImmortalWrt source | Notes |
 | --- | --- | --- | --- |
 | Aigo AGS21 | [`aigo-ags21`](https://github.com/kingflag/wrt_action/tree/aigo-ags21/routers/aigo-ags21) | `kingflag/immortalwrt` @ `ags21-support` | MT7981B, 1 GB DDR4, 64 GB eMMC, OpenWrt U-Boot |
+| CLX S20P | [`clx-s20p`](https://github.com/kingflag/wrt_action/tree/clx-s20p/routers/clx-s20p) | `kingflag/immortalwrt` @ `s20p-support` | MT7986A, 2 GB DDR4, 128 GB eMMC, OpenWrt U-Boot |
 
 Router-specific documentation is in the `README.md` on each router branch. For
 the Aigo AGS21, see the [aigo-ags21 README](https://github.com/kingflag/wrt_action/blob/aigo-ags21/routers/aigo-ags21/README.md).

@@ -1,0 +1,5 @@
+*clx_s20p-gpt.bin
+*clx_s20p-preloader.bin
+*clx_s20p-bl31-uboot.fip
+*clx_s20p-initramfs-recovery.itb
+*clx_s20p-squashfs-sysupgrade.itb
