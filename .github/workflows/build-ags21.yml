@@ -1,0 +1,151 @@
+name: Build ImmortalWrt Aigo AGS21
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: 'Branch or tag of kingflag/immortalwrt to build'
+        required: true
+        default: 'ags21-support'
+        type: string
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/build-ags21.yml'
+      - 'configs/aigo_ags21.config'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ags21-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TZ: Asia/Shanghai
+  SOURCE_REPO: kingflag/immortalwrt
+
+jobs:
+  build:
+    name: Build Aigo AGS21 firmware
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    env:
+      SOURCE_REF: ${{ inputs.source_ref || 'ags21-support' }}
+
+    steps:
+      - name: Checkout build configuration
+        uses: actions/checkout@v5
+
+      - name: Check runner resources
+        run: |
+          df -hT
+          free -h
+          nproc
+
+      - name: Free disk space and install build dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/lib/jvm
+          sudo docker image prune --all --force || true
+
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y --no-install-recommends \
+            bc build-essential bison ca-certificates curl dos2unix file flex \
+            gawk gettext git libelf-dev libfuse-dev libncurses-dev libssl-dev \
+            python3 rsync unzip xsltproc zlib1g-dev
+
+          curl -fsSL https://build-scripts.immortalwrt.org/init_build_environment.sh \
+            -o /tmp/init_build_environment.sh
+          sudo -E bash /tmp/init_build_environment.sh
+
+          sudo apt-get -qq clean
+          sudo timedatectl set-timezone "$TZ" || true
+          df -hT
+          free -h
+
+      - name: Clone ImmortalWrt source
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /workdir
+          sudo chown "$USER":"$USER" /workdir
+          git clone --depth=1 --single-branch --branch "$SOURCE_REF" \
+            "https://github.com/${SOURCE_REPO}.git" /workdir/openwrt
+          cd /workdir/openwrt
+          git log -1 --format='Building %H %s'
+
+      - name: Update and install feeds
+        run: |
+          set -euo pipefail
+          cd /workdir/openwrt
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Load AGS21 build configuration
+        run: |
+          set -euo pipefail
+          cp "$GITHUB_WORKSPACE/configs/aigo_ags21.config" /workdir/openwrt/.config
+          cd /workdir/openwrt
+          make defconfig
+
+          grep -qx 'CONFIG_TARGET_mediatek_filogic_DEVICE_aigo_ags21=y' .config
+          grep -qx 'CONFIG_TARGET_ROOTFS_INITRAMFS=y' .config
+          grep -qx 'CONFIG_PACKAGE_luci=y' .config
+          grep -q '^CONFIG_PACKAGE_u-boot-mt7981_aigo_ags21=y$' .config
+
+          echo '--- selected target ---'
+          grep -E '^CONFIG_TARGET_mediatek_filogic_DEVICE_aigo_ags21=|^CONFIG_PACKAGE_u-boot-mt7981_aigo_ags21=' .config
+
+      - name: Download package sources
+        run: |
+          cd /workdir/openwrt
+          make download -j"$(nproc)" || make download -j1 V=s
+
+      - name: Build OpenWrt U-Boot and firmware
+        run: |
+          cd /workdir/openwrt
+          make -j"$(nproc)" || make -j1 V=s
+
+      - name: Verify and collect build artifacts
+        run: |
+          set -euo pipefail
+          cd /workdir/openwrt
+          out="bin/targets/mediatek/filogic"
+
+          ls -lh "$out"
+          for suffix in \
+            '-emmc-gpt.bin' \
+            '-emmc-preloader.bin' \
+            '-emmc-bl31-uboot.fip' \
+            '-initramfs-recovery.itb' \
+            '-squashfs-sysupgrade.itb'
+          do
+            compgen -G "$out/*aigo_ags21${suffix}" >/dev/null || {
+              echo "Missing expected artifact: *aigo_ags21${suffix}"
+              exit 1
+            }
+          done
+
+          rm -rf dist
+          mkdir -p dist
+          cp "$out"/*aigo_ags21* dist/
+          cp "$out"/profiles.json dist/ 2>/dev/null || true
+          cp "$out"/sha256sums dist/upstream-sha256sums 2>/dev/null || true
+          cp .config dist/build.config
+          (cd dist && sha256sum *aigo_ags21* build.config > SHA256SUMS)
+
+          echo '--- artifacts ---'
+          ls -lh dist
+          cat dist/SHA256SUMS
+
+      - name: Upload firmware artifacts
+        uses: actions/upload-artifact@v5
+        with:
+          name: immortalwrt-ags21-${{ github.run_number }}
+          path: /workdir/openwrt/dist
+          if-no-files-found: error
+          retention-days: 30
