@@ -92,13 +92,19 @@ jobs:
           cd /workdir/openwrt
           make defconfig
 
-          grep -qx 'CONFIG_TARGET_mediatek_filogic_DEVICE_aigo_ags21=y' .config
-          grep -qx 'CONFIG_TARGET_ROOTFS_INITRAMFS=y' .config
-          grep -qx 'CONFIG_PACKAGE_luci=y' .config
-          grep -q '^CONFIG_PACKAGE_u-boot-mt7981_aigo_ags21=y$' .config
+          check_enabled() {
+            if ! grep -qx "CONFIG_${1}=y" .config; then
+              echo "::error title=Missing build symbol::CONFIG_${1}=y is not enabled"
+              return 1
+            fi
+          }
+          check_enabled TARGET_DEVICE_mediatek_filogic_DEVICE_aigo_ags21
+          check_enabled TARGET_ROOTFS_INITRAMFS
+          check_enabled PACKAGE_luci
+          check_enabled PACKAGE_u-boot-mt7981_aigo_ags21
 
           echo '--- selected target ---'
-          grep -E '^CONFIG_TARGET_mediatek_filogic_DEVICE_aigo_ags21=|^CONFIG_PACKAGE_u-boot-mt7981_aigo_ags21=' .config
+          grep -E '^CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_aigo_ags21=|^CONFIG_PACKAGE_u-boot-mt7981_aigo_ags21=' .config
 
       - name: Download package sources
         run: |
