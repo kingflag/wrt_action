@@ -1,0 +1,265 @@
+name: Build bl-mt798x U-Boot
+
+on:
+  workflow_dispatch:
+    inputs:
+      router:
+        description: Router target for the optional friendly U-Boot
+        required: true
+        default: aigo-ags21
+        type: choice
+        options:
+          - aigo-ags21
+          - clx-s20p
+      version:
+        description: bl-mt798x-dhcpd ATF/U-Boot release line
+        required: true
+        default: SP2
+        type: choice
+        options:
+          - SP2
+          - 2025
+          - SP1
+      failsafe_theme:
+        description: Web failsafe UI theme
+        required: true
+        default: bootstrap
+        type: choice
+        options:
+          - bootstrap
+          - gl
+          - mtk
+      publish_release:
+        description: Publish the built files as a GitHub Release
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  INPUT_ROUTER: ${{ inputs.router }}
+  INPUT_VERSION: ${{ inputs.version }}
+  INPUT_FSTHEME: ${{ inputs.failsafe_theme }}
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check out wrt_action
+        uses: actions/checkout@v4
+
+      - name: Resolve U-Boot target
+        run: |
+          set -euo pipefail
+
+          if [[ ! "$INPUT_ROUTER" =~ ^[a-z0-9-]+$ ]]; then
+            echo "::error title=Invalid router::Invalid router id: $INPUT_ROUTER"
+            exit 1
+          fi
+          target="uboot/targets/${INPUT_ROUTER}.env"
+          if [[ ! -f "$target" ]]; then
+            echo "::error title=Unknown U-Boot target::No metadata at $target"
+            exit 1
+          fi
+
+          set -a
+          # shellcheck disable=SC1090
+          . "$target"
+          set +a
+
+          version="${INPUT_VERSION:-$UBOOT_DEFAULT_VERSION}"
+          fstheme="${INPUT_FSTHEME:-$UBOOT_DEFAULT_FSTHEME}"
+
+          if [[ ! "$UBOOT_SOURCE_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+            echo "::error title=Invalid source repository::${UBOOT_SOURCE_REPO}"
+            exit 1
+          fi
+          if [[ ! "$UBOOT_SOURCE_REF" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error title=Source ref is not pinned::UBOOT_SOURCE_REF must be a full commit SHA"
+            exit 1
+          fi
+          if [[ ! "$UBOOT_SOC" =~ ^mt79[0-9]{2}$ || ! "$UBOOT_BOARD" =~ ^[a-z0-9_.-]+$ ]]; then
+            echo "::error title=Invalid board metadata::SOC=$UBOOT_SOC BOARD=$UBOOT_BOARD"
+            exit 1
+          fi
+          case "$version" in
+            2025|SP1|SP2) ;;
+            *) echo "::error title=Invalid version::Unsupported version: $version"; exit 1 ;;
+          esac
+          case "$fstheme" in
+            bootstrap|gl|mtk) ;;
+            *) echo "::error title=Invalid failsafe theme::Unsupported theme: $fstheme"; exit 1 ;;
+          esac
+          case "$UBOOT_VARIANT" in
+            default|ubootmod|nonmbm|openwrt) ;;
+            *) echo "::error title=Invalid variant::Unsupported variant: $UBOOT_VARIANT"; exit 1 ;;
+          esac
+
+          {
+            echo "UBOOT_SOURCE_URL=https://github.com/${UBOOT_SOURCE_REPO}.git"
+            echo "UBOOT_SOURCE_REPO=$UBOOT_SOURCE_REPO"
+            echo "UBOOT_SOURCE_REF=$UBOOT_SOURCE_REF"
+            echo "UBOOT_DISPLAY_NAME=$UBOOT_DISPLAY_NAME"
+            echo "UBOOT_BOARD=$UBOOT_BOARD"
+            echo "UBOOT_SOC=$UBOOT_SOC"
+            echo "UBOOT_VARIANT=$UBOOT_VARIANT"
+            echo "UBOOT_VERSION=$version"
+            echo "UBOOT_FSTHEME=$fstheme"
+          } >> "$GITHUB_ENV"
+
+          echo "Target: ${UBOOT_DISPLAY_NAME} (${INPUT_ROUTER})"
+          echo "Source: https://github.com/${UBOOT_SOURCE_REPO} @ ${UBOOT_SOURCE_REF}"
+          echo "Board: ${UBOOT_BOARD} / ${UBOOT_SOC}"
+          echo "Version: ${version}, variant: ${UBOOT_VARIANT}, failsafe theme: ${fstheme}"
+
+      - name: Fetch pinned bl-mt798x source
+        run: |
+          set -euo pipefail
+          src="_sources/bl-mt798x-dhcpd"
+          mkdir -p "$src"
+          git -C "$src" init -q
+          git -C "$src" remote add origin "$UBOOT_SOURCE_URL"
+          git -C "$src" fetch --depth 1 origin "$UBOOT_SOURCE_REF"
+          git -C "$src" checkout -q --detach FETCH_HEAD
+          actual="$(git -C "$src" rev-parse HEAD)"
+          if [[ "$actual" != "$UBOOT_SOURCE_REF" ]]; then
+            echo "::error title=Source mismatch::Expected $UBOOT_SOURCE_REF, got $actual"
+            exit 1
+          fi
+          echo "UBOOT_SOURCE_SHA=$actual" >> "$GITHUB_ENV"
+          git -C "$src" log -1 --format='%H %ci %s'
+
+      - name: Install build dependencies
+        run: |
+          set -euo pipefail
+          deps="_sources/bl-mt798x-dhcpd/depends/ubuntu-22.04"
+          if [[ ! -s "$deps" ]]; then
+            echo "::error title=Missing dependencies::No dependency list at $deps"
+            exit 1
+          fi
+          sudo apt-get update
+          # shellcheck disable=SC2046
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            $(tr '\n' ' ' < "$deps") rename tar
+
+      - name: Build ATF, U-Boot and BL2
+        run: |
+          set -euo pipefail
+          cd _sources/bl-mt798x-dhcpd
+          chmod +x build.sh compile_atf.sh
+          export BOARD="$UBOOT_BOARD"
+          export SOC="$UBOOT_SOC"
+          export VERSION="$UBOOT_VERSION"
+          export VARIANT="$UBOOT_VARIANT"
+          export FSTHEME="$UBOOT_FSTHEME"
+          export FIXED_MTDPARTS=0
+          export MULTI_LAYOUT=0
+          export COPY_BL2=1
+          export FIP_COMPRESS=0
+          export SILENT=Y
+          ./build.sh
+
+      - name: Collect U-Boot build outputs
+        run: |
+          set -euo pipefail
+          src="_sources/bl-mt798x-dhcpd/output"
+          shopt -s nullglob
+          fips=("$src"/fip-*.bin)
+          bl2s=("$src"/bl2-*.img)
+          if [[ ${#fips[@]} -ne 1 || ${#bl2s[@]} -ne 1 ]]; then
+            echo "::error title=Unexpected U-Boot outputs::Expected one FIP and one BL2 image"
+            ls -la "$src" || true
+            exit 1
+          fi
+
+          rm -rf dist
+          mkdir -p dist
+          cp "${fips[0]}" "${bl2s[0]}" dist/
+
+          build_time="$(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M:%S %Z')"
+          release_tag="uboot-${INPUT_ROUTER}-$(TZ=Asia/Shanghai date '+%Y%m%d-%H%M')-r${GITHUB_RUN_NUMBER}"
+          artifact_name="bl-mt798x-uboot-${INPUT_ROUTER}-${GITHUB_RUN_NUMBER}"
+          {
+            echo "BUILD_TIME_SHANGHAI=$build_time"
+            echo "UBOOT_RELEASE_TAG=$release_tag"
+            echo "UBOOT_ARTIFACT_NAME=$artifact_name"
+          } >> "$GITHUB_ENV"
+
+          cat > dist/build-info.txt <<EOF
+          kind=bl-mt798x-optional-uboot
+          router=${INPUT_ROUTER}
+          router_name=${UBOOT_DISPLAY_NAME}
+          source_repository=https://github.com/${UBOOT_SOURCE_REPO}
+          source_commit=${UBOOT_SOURCE_SHA}
+          board=${UBOOT_BOARD}
+          soc=${UBOOT_SOC}
+          version=${UBOOT_VERSION}
+          variant=${UBOOT_VARIANT}
+          failsafe_theme=${UBOOT_FSTHEME}
+          build_time=${build_time}
+          workflow_run=https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
+          release_tag=${release_tag}
+          EOF
+
+          (
+            cd dist
+            sha256sum *.bin *.img build-info.txt > SHA256SUMS
+            cat SHA256SUMS
+          )
+          ls -lh dist
+
+      - name: Upload U-Boot artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.UBOOT_ARTIFACT_NAME }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Create GitHub release
+        if: ${{ inputs.publish_release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          notes="$RUNNER_TEMP/release-notes.md"
+          cat > "$notes" <<EOF
+          # ${UBOOT_DISPLAY_NAME} bl-mt798x U-Boot
+
+          This is an optional, friendly U-Boot build for ${UBOOT_DISPLAY_NAME} (${INPUT_ROUTER}).
+          It does not modify ImmortalWrt or the in-tree OpenWrt U-Boot artifacts
+          produced by the Build Router Firmware workflow.
+
+          - Source: https://github.com/${UBOOT_SOURCE_REPO}
+          - Source commit: ${UBOOT_SOURCE_SHA}
+          - Board id: ${UBOOT_BOARD}
+          - SoC: ${UBOOT_SOC}
+          - Version: ${UBOOT_VERSION}
+          - Variant: ${UBOOT_VARIANT}
+          - Failsafe theme: ${UBOOT_FSTHEME}
+          - Workflow run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
+          - Build time: ${BUILD_TIME_SHANGHAI}
+          - Release tag: ${UBOOT_RELEASE_TAG}
+
+          The release contains the FIP and BL2 images from the pinned Yuzhii
+          bl-mt798x-dhcpd source plus build-info.txt and SHA256SUMS.
+
+          Read uboot/README.md in this repository before flashing. This U-Boot is
+          optional and is separate from the official ImmortalWrt source branches.
+          EOF
+          echo "Release notes:"
+          cat "$notes"
+
+          if gh release view "$UBOOT_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error title=Release already exists::$UBOOT_RELEASE_TAG already exists"
+            exit 1
+          fi
+          gh release create "$UBOOT_RELEASE_TAG" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "${UBOOT_DISPLAY_NAME} bl-mt798x U-Boot ${UBOOT_VERSION}" \
+            --notes-file "$notes" \
+            --latest=false

@@ -56,6 +56,22 @@ U-Boot artifacts when applicable, `build.config`, `build-info.txt`, the router
 profile files, and a `SHA256SUMS` file. The same files are attached to the
 GitHub Release created by the workflow.
 
+## Optional friendly U-Boot
+
+The separate **Build bl-mt798x U-Boot** workflow can build an optional U-Boot
+with the enhanced Web failsafe UI from the `bl-mt798x` family. It is independent
+of **Build Router Firmware** and never modifies the ImmortalWrt source branches
+or their in-tree OpenWrt U-Boot artifacts.
+
+Targets currently include Aigo AGS21 (`aigo-ags21`) and CLX S20P (`clx-s20p`).
+The workflow pins the `Yuzhii0718/bl-mt798x-dhcpd` source to a commit, lets you
+choose the ATF/U-Boot version and failsafe theme, uploads an Actions artifact,
+and can publish a separate `uboot-<router>-...` GitHub Release without marking
+it as the main/latest firmware release.
+
+See [uboot/README.md](uboot/README.md) for targets, output files, source pinning,
+and flashing precautions.
+
 ### Publishing an existing build
 
 The **Publish Router Release** workflow can publish an already completed
