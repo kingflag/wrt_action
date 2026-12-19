@@ -193,6 +193,8 @@ jobs:
         if: ${{ inputs.build_friendly_uboot }}
         run: |
           set -euo pipefail
+          sudo mkdir -p /workdir
+          sudo chown "$USER":"$USER" /workdir
           cd "$UBOOT_DIR"
           chmod +x build.sh compile_atf.sh
           export BOARD="$UBOOT_BOARD"
