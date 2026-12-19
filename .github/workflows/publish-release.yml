@@ -1,0 +1,187 @@
+name: Publish Router Release
+
+run-name: Publish ${{ inputs.router }} ${{ inputs.tag }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      router:
+        description: 'Router branch name (for example aigo-ags21)'
+        required: true
+        default: 'aigo-ags21'
+        type: string
+      run_id:
+        description: 'Run ID of a successful Build Router Firmware (or previous AGS21 build) workflow'
+        required: true
+        type: string
+      tag:
+        description: 'GitHub release tag, for example aigo-ags21-ags21-support-20261219-1821-r2'
+        required: true
+        type: string
+      artifact_name:
+        description: 'Exact artifact name; leave empty to use immortalwrt-<router>-*'
+        required: false
+        default: ''
+        type: string
+      title:
+        description: 'Optional release title; defaults to <router name> <tag>'
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: publish-release-${{ inputs.router }}-${{ inputs.tag }}
+  cancel-in-progress: false
+
+env:
+  TZ: Asia/Shanghai
+
+jobs:
+  publish:
+    name: Publish ${{ inputs.router }} release
+    runs-on: ubuntu-24.04
+    env:
+      ROUTER: ${{ inputs.router }}
+      RUN_ID: ${{ inputs.run_id }}
+      RELEASE_TAG: ${{ inputs.tag }}
+      ARTIFACT_NAME: ${{ inputs.artifact_name }}
+      TITLE_INPUT: ${{ inputs.title }}
+
+    steps:
+      - name: Validate inputs
+        run: |
+          set -euo pipefail
+          if [[ ! "$ROUTER" =~ ^[a-z0-9][a-z0-9-]{1,62}$ ]]; then
+            echo "::error title=Invalid router id::Use a lowercase router branch name."
+            exit 1
+          fi
+          if [[ ! "$RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "::error title=Invalid run id::run_id must be a numeric workflow run ID."
+            exit 1
+          fi
+          if [[ ! "$RELEASE_TAG" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "::error title=Invalid release tag::Use letters, digits, dots, underscores and hyphens only."
+            exit 1
+          fi
+          if [[ -n "$ARTIFACT_NAME" && ! "$ARTIFACT_NAME" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "::error title=Invalid artifact name::Use letters, digits, dots, underscores and hyphens only."
+            exit 1
+          fi
+
+      - name: Checkout router profile
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.router }}
+          path: profile
+
+      - name: Load router profile
+        run: |
+          set -euo pipefail
+          profile="$GITHUB_WORKSPACE/profile/routers/${ROUTER}"
+          if [[ ! -f "$profile/router.env" ]]; then
+            echo "::error title=Incomplete router profile::Branch ${ROUTER} has no routers/${ROUTER}/router.env."
+            exit 1
+          fi
+          set -a
+          . "$profile/router.env"
+          set +a
+          : "${ROUTER_NAME:?router.env must define ROUTER_NAME}"
+          : "${SOURCE_REPO:?router.env must define SOURCE_REPO}"
+          : "${SOURCE_REF:?router.env must define SOURCE_REF}"
+          {
+            echo "ROUTER_NAME=$ROUTER_NAME"
+            echo "PROFILE_SOURCE_REPO=$SOURCE_REPO"
+            echo "PROFILE_SOURCE_REF=$SOURCE_REF"
+          } >> "$GITHUB_ENV"
+
+      - name: Download build artifact by exact name
+        if: inputs.artifact_name != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: release-files
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Download build artifact by pattern
+        if: inputs.artifact_name == ''
+        uses: actions/download-artifact@v4
+        with:
+          pattern: immortalwrt-${{ inputs.router }}-*
+          path: release-files
+          merge-multiple: true
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Verify downloaded artifact
+        run: |
+          set -euo pipefail
+          ls -lh release-files
+          test -f release-files/SHA256SUMS
+          test -f release-files/build.config
+          if [[ -f release-files/build-info.txt ]]; then
+            cat release-files/build-info.txt
+            if ! grep -qx "router=${ROUTER}" release-files/build-info.txt; then
+              echo "::error title=Wrong artifact::build-info.txt does not describe router ${ROUTER}."
+              exit 1
+            fi
+            SOURCE_COMMIT="$(sed -n 's/^source_commit=//p' release-files/build-info.txt)"
+            BUILD_TIME="$(sed -n 's/^build_time=//p' release-files/build-info.txt)"
+          else
+            SOURCE_COMMIT=""
+            BUILD_TIME=""
+          fi
+          echo "SOURCE_COMMIT=$SOURCE_COMMIT" >> "$GITHUB_ENV"
+          echo "ARTIFACT_BUILD_TIME=$BUILD_TIME" >> "$GITHUB_ENV"
+          (
+            cd release-files
+            sha256sum -c SHA256SUMS
+          )
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error title=Release already exists::Tag ${RELEASE_TAG} already exists in ${GITHUB_REPOSITORY}."
+            exit 1
+          fi
+
+          title="$TITLE_INPUT"
+          if [[ -z "$title" ]]; then
+            title="${ROUTER_NAME} ${RELEASE_TAG}"
+          fi
+
+          notes="$RUNNER_TEMP/release-notes.md"
+          {
+            echo "# ${ROUTER_NAME} ImmortalWrt firmware"
+            echo ""
+            echo "- Router: ${ROUTER_NAME} (${ROUTER})"
+            echo "- ImmortalWrt source: ${PROFILE_SOURCE_REPO} branch ${PROFILE_SOURCE_REF}"
+            if [[ -n "$SOURCE_COMMIT" ]]; then
+              echo "- Source commit: ${SOURCE_COMMIT}"
+            fi
+            if [[ -n "$ARTIFACT_BUILD_TIME" ]]; then
+              echo "- Build time: ${ARTIFACT_BUILD_TIME} (Asia/Shanghai)"
+            fi
+            echo "- Workflow run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}"
+            echo "- Release tag: ${RELEASE_TAG}"
+            echo ""
+            echo "Installation and upgrade instructions:"
+            echo "https://github.com/${GITHUB_REPOSITORY}/blob/${ROUTER}/routers/${ROUTER}/README.md"
+            echo ""
+            echo "This release publishes the verified artifact from the workflow run above."
+            echo "SHA256SUMS is attached for integrity verification."
+          } > "$notes"
+
+          gh release create "$RELEASE_TAG" release-files/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "$title" \
+            --notes-file "$notes" \
+            --latest

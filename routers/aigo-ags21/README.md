@@ -43,6 +43,12 @@ The artifact is named `immortalwrt-aigo-ags21-<run_number>` and contains:
 - `*aigo_ags21-squashfs-sysupgrade.itb`: normal sysupgrade image
 - `build.config`, `build-info.txt`, router profile files, and `SHA256SUMS`
 
+A successful build also creates a GitHub Release in this repository with the
+same files. Its tag has the form
+`aigo-ags21-<source-ref>-<YYYYMMDD-HHMM>-r<run_number>`. Releases can be
+downloaded directly from the repository's **Releases** page without signing in
+to GitHub.
+
 ## First installation
 
 The stock eMMC layout and stock boot chain are not compatible with this image.

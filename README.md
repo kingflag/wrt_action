@@ -37,6 +37,8 @@ The workflow then:
 6. Builds the firmware and its in-tree bootloader artifacts.
 7. Verifies every expected artifact exists.
 8. Uploads an Actions artifact named `immortalwrt-<router>-<run_number>`.
+9. Creates a GitHub Release tagged
+   `<router>-<source_ref>-<YYYYMMDD-HHMM>-r<run_number>` with the same files.
 
 No repository secrets are required when the source repository is public.
 
@@ -51,7 +53,21 @@ No repository secrets are required when the source repository is public.
 
 Artifacts are kept for 30 days. Each artifact contains the router images, the
 U-Boot artifacts when applicable, `build.config`, `build-info.txt`, the router
-profile files, and a `SHA256SUMS` file.
+profile files, and a `SHA256SUMS` file. The same files are attached to the
+GitHub Release created by the workflow.
+
+### Publishing an existing build
+
+The **Publish Router Release** workflow can publish an already completed
+artifact without rebuilding it. Provide:
+
+- **router**: the router branch name, for example `aigo-ags21`
+- **run_id**: the numeric ID of the workflow run that produced the artifact
+- **tag**: a new release tag such as `aigo-ags21-ags21-support-20261219-1821-r2`
+- **artifact_name**: optional exact artifact name; leave it empty to match
+  `immortalwrt-<router>-*`
+
+The workflow checks the artifact checksum before creating the release.
 
 ## Router branch layout
 
@@ -80,7 +96,8 @@ ARTIFACT_GLOB="*aigo_ags21*"
 ```
 
 The router branch does not need a workflow of its own. All supported routers
-use the workflow on `main`.
+use the **Build Router Firmware** and **Publish Router Release** workflows on
+`main`.
 
 ## Adding a router
 
