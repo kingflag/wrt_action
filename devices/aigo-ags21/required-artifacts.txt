@@ -1,5 +1,3 @@
 *aigo_ags21-emmc-gpt.bin
-*aigo_ags21-emmc-preloader.bin
-*aigo_ags21-emmc-bl31-uboot.fip
 *aigo_ags21-initramfs-recovery.itb
 *aigo_ags21-squashfs-sysupgrade.itb

@@ -1,0 +1,392 @@
+name: Build Firmware
+
+run-name: Build ${{ inputs.device }} firmware
+
+on:
+  workflow_dispatch:
+    inputs:
+      device:
+        description: Device to build
+        required: true
+        default: aigo-ags21
+        type: choice
+        options:
+          - aigo-ags21
+          - clx-s20p
+      build_friendly_uboot:
+        description: Also build Yuzhii bl-mt798x-dhcpd FIP and BL2
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ inputs.device }}
+  cancel-in-progress: true
+
+env:
+  TZ: Asia/Shanghai
+  DEVICE: ${{ inputs.device }}
+  BUILD_FRIENDLY_UBOOT: ${{ inputs.build_friendly_uboot }}
+
+jobs:
+  build:
+    name: Build ${{ inputs.device }} firmware
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+
+    steps:
+      - name: Check out recipes and U-Boot submodule
+        uses: actions/checkout@v5
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Load device profile
+        run: |
+          set -euo pipefail
+          if [[ ! "$DEVICE" =~ ^[a-z0-9-]+$ ]]; then
+            echo "::error title=Invalid device::Use lowercase letters, digits and hyphens."
+            exit 1
+          fi
+
+          profile="devices/${DEVICE}"
+          for file in device.env firmware.config required-config.txt required-artifacts.txt README.md; do
+            if [[ ! -f "$profile/$file" ]]; then
+              echo "::error title=Incomplete device profile::Missing ${profile}/${file}"
+              exit 1
+            fi
+          done
+
+          set -a
+          # shellcheck disable=SC1090
+          . "$profile/device.env"
+          set +a
+
+          : "${DEVICE_NAME:?device.env must define DEVICE_NAME}"
+          : "${FIRMWARE_REPO:?device.env must define FIRMWARE_REPO}"
+          : "${FIRMWARE_BRANCH:?device.env must define FIRMWARE_BRANCH}"
+          : "${FIRMWARE_REF:?device.env must define FIRMWARE_REF}"
+          : "${FIRMWARE_CONFIG:?device.env must define FIRMWARE_CONFIG}"
+          : "${UBOOT_SOURCE_REPO:?device.env must define UBOOT_SOURCE_REPO}"
+          : "${UBOOT_BOARD:?device.env must define UBOOT_BOARD}"
+          : "${UBOOT_SOC:?device.env must define UBOOT_SOC}"
+          : "${UBOOT_VERSION:?device.env must define UBOOT_VERSION}"
+          : "${UBOOT_VARIANT:?device.env must define UBOOT_VARIANT}"
+          : "${UBOOT_FSTHEME:?device.env must define UBOOT_FSTHEME}"
+
+          if [[ ! "$FIRMWARE_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+            echo "::error title=Invalid firmware repository::${FIRMWARE_REPO}"
+            exit 1
+          fi
+          if [[ ! "$FIRMWARE_REF" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error title=Invalid firmware ref::FIRMWARE_REF must be a full commit SHA"
+            exit 1
+          fi
+          if [[ "$FIRMWARE_CONFIG" == /* || "$FIRMWARE_CONFIG" == *..* || ! -f "$FIRMWARE_CONFIG" ]]; then
+            echo "::error title=Invalid firmware config::${FIRMWARE_CONFIG}"
+            exit 1
+          fi
+          if [[ ! "$UBOOT_BOARD" =~ ^[a-z0-9_.-]+$ || ! "$UBOOT_SOC" =~ ^mt79[0-9]{2}$ ]]; then
+            echo "::error title=Invalid U-Boot target::${UBOOT_BOARD}/${UBOOT_SOC}"
+            exit 1
+          fi
+          case "$UBOOT_VERSION" in
+            2025|SP1|SP2) ;;
+            *) echo "::error title=Invalid U-Boot version::${UBOOT_VERSION}"; exit 1 ;;
+          esac
+          case "$UBOOT_VARIANT" in
+            default|ubootmod|nonmbm|openwrt) ;;
+            *) echo "::error title=Invalid U-Boot variant::${UBOOT_VARIANT}"; exit 1 ;;
+          esac
+          case "$UBOOT_FSTHEME" in
+            bootstrap|gl|mtk) ;;
+            *) echo "::error title=Invalid failsafe theme::${UBOOT_FSTHEME}"; exit 1 ;;
+          esac
+          case "${BUILD_FRIENDLY_UBOOT,,}" in
+            true|false) ;;
+            *) echo "::error title=Invalid boolean::build_friendly_uboot=${BUILD_FRIENDLY_UBOOT}"; exit 1 ;;
+          esac
+
+          uboot_dir="third_party/bl-mt798x-dhcpd"
+          if [[ ! -e "$uboot_dir/.git" ]]; then
+            echo "::error title=Missing U-Boot submodule::Run git submodule update --init"
+            exit 1
+          fi
+          uboot_sha="$(git -C "$uboot_dir" rev-parse HEAD)"
+          expected_sha="$(git ls-tree HEAD "$uboot_dir" | awk '{print $3}')"
+          if [[ "$uboot_sha" != "$expected_sha" ]]; then
+            echo "::error title=Submodule mismatch::Expected ${expected_sha}, got ${uboot_sha}"
+            exit 1
+          fi
+
+          {
+            echo "DEVICE_NAME=$DEVICE_NAME"
+            echo "FIRMWARE_REPO=$FIRMWARE_REPO"
+            echo "FIRMWARE_BRANCH=$FIRMWARE_BRANCH"
+            echo "FIRMWARE_REF=$FIRMWARE_REF"
+            echo "FIRMWARE_CONFIG=$FIRMWARE_CONFIG"
+            echo "UBOOT_SOURCE_REPO=$UBOOT_SOURCE_REPO"
+            echo "UBOOT_SOURCE_SHA=$uboot_sha"
+            echo "UBOOT_BOARD=$UBOOT_BOARD"
+            echo "UBOOT_SOC=$UBOOT_SOC"
+            echo "UBOOT_VERSION=$UBOOT_VERSION"
+            echo "UBOOT_VARIANT=$UBOOT_VARIANT"
+            echo "UBOOT_FSTHEME=$UBOOT_FSTHEME"
+            echo "DEVICE_DIR=$GITHUB_WORKSPACE/$profile"
+            echo "UBOOT_DIR=$GITHUB_WORKSPACE/$uboot_dir"
+          } >> "$GITHUB_ENV"
+
+          {
+            echo "### Device profile"
+            echo ""
+            echo "- Device: **${DEVICE_NAME}** (\`${DEVICE}\`)"
+            echo "- Firmware: \`${FIRMWARE_REPO}\` @ \`${FIRMWARE_REF}\`"
+            echo "- Friendly U-Boot: ${BUILD_FRIENDLY_UBOOT}"
+            echo "- U-Boot source: \`${UBOOT_SOURCE_REPO}\` @ \`${uboot_sha}\`"
+            echo "- U-Boot board: \`${UBOOT_BOARD}\` / \`${UBOOT_SOC}\` / \`${UBOOT_VERSION}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check runner resources
+        run: |
+          df -hT
+          free -h
+          nproc
+
+      - name: Free disk space and install build dependencies
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/lib/jvm
+          sudo docker image prune --all --force || true
+
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y --no-install-recommends \
+            bc build-essential bison ca-certificates curl device-tree-compiler \
+            dos2unix file flex gawk gcc-aarch64-linux-gnu gettext git \
+            libelf-dev libfuse-dev libncurses-dev libssl-dev nodejs npm \
+            python3 qemu-user-static rename rsync tar unzip xsltproc zlib1g-dev
+
+          curl -fsSL https://build-scripts.immortalwrt.org/init_build_environment.sh \
+            -o /tmp/init_build_environment.sh
+          sudo -E bash /tmp/init_build_environment.sh
+
+          sudo apt-get -qq clean
+          sudo timedatectl set-timezone "$TZ" || true
+          df -hT
+          free -h
+
+      - name: Build Yuzhii bl-mt798x-dhcpd U-Boot
+        if: ${{ inputs.build_friendly_uboot }}
+        run: |
+          set -euo pipefail
+          cd "$UBOOT_DIR"
+          chmod +x build.sh compile_atf.sh
+          export BOARD="$UBOOT_BOARD"
+          export SOC="$UBOOT_SOC"
+          export VERSION="$UBOOT_VERSION"
+          export VARIANT="$UBOOT_VARIANT"
+          export FSTHEME="$UBOOT_FSTHEME"
+          export FIXED_MTDPARTS=0
+          export MULTI_LAYOUT=0
+          export COPY_BL2=1
+          export FIP_COMPRESS=0
+          export SILENT=Y
+          ./build.sh
+
+          src="output"
+          shopt -s nullglob
+          fips=("$src"/fip-*.bin)
+          bl2s=("$src"/bl2-*.img)
+          if [[ ${#fips[@]} -ne 1 || ${#bl2s[@]} -ne 1 ]]; then
+            echo "::error title=Unexpected U-Boot outputs::Expected one FIP and one BL2 image"
+            ls -la "$src" || true
+            exit 1
+          fi
+          rm -rf /workdir/uboot-dist
+          mkdir -p /workdir/uboot-dist
+          cp "${fips[0]}" "${bl2s[0]}" /workdir/uboot-dist/
+          echo "UBOOT_BUILT=true" >> "$GITHUB_ENV"
+          echo "UBOOT_FIP_NAME=$(basename "${fips[0]}")" >> "$GITHUB_ENV"
+          echo "UBOOT_BL2_NAME=$(basename "${bl2s[0]}")" >> "$GITHUB_ENV"
+          ls -lh /workdir/uboot-dist
+
+      - name: Clone chasey-dev ImmortalWrt source
+        run: |
+          set -euo pipefail
+          sudo mkdir -p /workdir
+          sudo chown "$USER":"$USER" /workdir
+          rm -rf /workdir/openwrt
+          git init -q /workdir/openwrt
+          git -C /workdir/openwrt remote add origin "https://github.com/${FIRMWARE_REPO}.git"
+          git -C /workdir/openwrt fetch --depth 1 origin "$FIRMWARE_REF"
+          git -C /workdir/openwrt checkout -q --detach FETCH_HEAD
+          actual="$(git -C /workdir/openwrt rev-parse HEAD)"
+          if [[ "$actual" != "$FIRMWARE_REF" ]]; then
+            echo "::error title=Source mismatch::Expected ${FIRMWARE_REF}, got ${actual}"
+            exit 1
+          fi
+          echo "FIRMWARE_SOURCE_SHA=$actual" >> "$GITHUB_ENV"
+          git -C /workdir/openwrt log -1 --format='Building %H %s'
+
+      - name: Update and install feeds
+        run: |
+          set -euo pipefail
+          cd /workdir/openwrt
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Load firmware configuration
+        run: |
+          set -euo pipefail
+          cp "$GITHUB_WORKSPACE/$FIRMWARE_CONFIG" /workdir/openwrt/.config
+          cd /workdir/openwrt
+          make defconfig
+
+          missing=0
+          while IFS= read -r symbol; do
+            [[ -z "$symbol" || "$symbol" == \#* ]] && continue
+            if grep -qx "CONFIG_${symbol}=y" .config; then
+              echo "CONFIG_${symbol}=y"
+            else
+              echo "::error title=Missing build symbol::CONFIG_${symbol}=y is not enabled for ${DEVICE}."
+              missing=1
+            fi
+          done < "$DEVICE_DIR/required-config.txt"
+          if [[ "$missing" -ne 0 ]]; then
+            exit 1
+          fi
+
+      - name: Download firmware package sources
+        run: |
+          cd /workdir/openwrt
+          make download -j"$(nproc)" || make download -j1 V=s
+
+      - name: Build ImmortalWrt firmware
+        run: |
+          cd /workdir/openwrt
+          make -j"$(nproc)" || make -j1 V=s
+
+      - name: Verify and collect outputs
+        run: |
+          set -euo pipefail
+          cd /workdir/openwrt
+          out="bin/targets/mediatek/filogic"
+          ls -lh "$out"
+
+          rm -rf dist
+          mkdir -p dist
+          while IFS= read -r pattern; do
+            [[ -z "$pattern" || "$pattern" == \#* ]] && continue
+            shopt -s nullglob
+            matches=( "$out"/$pattern )
+            shopt -u nullglob
+            if [[ ${#matches[@]} -eq 0 ]]; then
+              echo "::error title=Missing build artifact::No file matches $pattern"
+              exit 1
+            fi
+            cp "${matches[@]}" dist/
+          done < "$DEVICE_DIR/required-artifacts.txt"
+
+          [[ -f "$out/profiles.json" ]] && cp "$out/profiles.json" dist/firmware-profiles.json
+          [[ -f "$out/sha256sums" ]] && cp "$out/sha256sums" dist/firmware-upstream-sha256sums
+          cp .config dist/firmware.config
+          cp "$DEVICE_DIR/README.md" dist/DEVICE_README.md
+          cp "$DEVICE_DIR/device.env" dist/device.env
+
+          if [[ "${BUILD_FRIENDLY_UBOOT,,}" == "true" ]]; then
+            [[ "${UBOOT_BUILT:-false}" == "true" ]] || {
+              echo "::error title=Missing U-Boot::Friendly U-Boot was requested but not built"
+              exit 1
+            }
+            cp /workdir/uboot-dist/* dist/
+          fi
+
+          build_time="$(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M:%S %Z')"
+          release_tag="${DEVICE}-chasey-25.12-$(TZ=Asia/Shanghai date '+%Y%m%d-%H%M')-r${GITHUB_RUN_NUMBER}"
+          artifact_name="wrt_action-${DEVICE}-${GITHUB_RUN_NUMBER}"
+          {
+            echo "BUILD_TIME_SHANGHAI=$build_time"
+            echo "RELEASE_TAG=$release_tag"
+            echo "ARTIFACT_NAME=$artifact_name"
+          } >> "$GITHUB_ENV"
+
+          cat > dist/build-info.txt <<EOF
+          kind=chasey-dev-25.12-firmware
+          device=${DEVICE}
+          device_name=${DEVICE_NAME}
+          firmware_repository=https://github.com/${FIRMWARE_REPO}
+          firmware_branch=${FIRMWARE_BRANCH}
+          firmware_source_commit=${FIRMWARE_SOURCE_SHA}
+          firmware_config=${FIRMWARE_CONFIG}
+          uboot_included=${BUILD_FRIENDLY_UBOOT}
+          uboot_repository=https://github.com/${UBOOT_SOURCE_REPO}
+          uboot_source_commit=${UBOOT_SOURCE_SHA}
+          uboot_board=${UBOOT_BOARD}
+          uboot_soc=${UBOOT_SOC}
+          uboot_version=${UBOOT_VERSION}
+          uboot_variant=${UBOOT_VARIANT}
+          uboot_failsafe_theme=${UBOOT_FSTHEME}
+          build_time=${build_time}
+          workflow_run=https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
+          release_tag=${release_tag}
+          EOF
+
+          (
+            cd dist
+            find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f\n' \
+              | sort \
+              | xargs sha256sum > SHA256SUMS
+          )
+          echo '--- bundle ---'
+          ls -lh dist
+          cat dist/SHA256SUMS
+
+      - name: Upload firmware bundle
+        uses: actions/upload-artifact@v5
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: /workdir/openwrt/dist
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          notes="$RUNNER_TEMP/release-notes.md"
+          cat > "$notes" <<EOF
+          # ${DEVICE_NAME} firmware
+
+          Build recipes are based on and modified for the following upstream projects:
+
+          - Firmware: chasey-dev/immortalwrt-mt798x-rebase branch ${FIRMWARE_BRANCH}, commit ${FIRMWARE_SOURCE_SHA}
+          - Friendly U-Boot/ATF: Yuzhii0718/bl-mt798x-dhcpd commit ${UBOOT_SOURCE_SHA}
+
+          Device: ${DEVICE_NAME} (${DEVICE})
+          Friendly U-Boot included: ${BUILD_FRIENDLY_UBOOT}
+          Firmware packages include MediaTek Wi-Fi from the chasey-dev downstream source.
+          This is a personal-fork build, not an official ImmortalWrt release.
+
+          Build time: ${BUILD_TIME_SHANGHAI} (Asia/Shanghai)
+          Workflow run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
+          Release tag: ${RELEASE_TAG}
+
+          Installation and upgrade notes:
+          https://github.com/${GITHUB_REPOSITORY}/blob/main/devices/${DEVICE}/README.md
+
+          The release contains the firmware images and, when enabled, the Yuzhii
+          FIP and BL2 images, build-info.txt and SHA256SUMS.
+          EOF
+
+          gh release create "$RELEASE_TAG" /workdir/openwrt/dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "${DEVICE_NAME} firmware ${RELEASE_TAG}" \
+            --notes-file "$notes" \
+            --latest

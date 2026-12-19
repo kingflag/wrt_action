@@ -1,117 +1,120 @@
 # wrt_action
 
-GitHub Actions build recipes for ImmortalWrt firmware on multiple routers.
+A small personal GitHub Actions build repository for MediaTek MT798x routers.
+It builds two devices from one pinned downstream firmware source and an optional
+friendly U-Boot from one pinned subproject:
 
-The `main` branch contains only the shared workflow and general documentation.
-Each supported router has its own branch, named after the router, with its
-hardware description, build configuration, required-symbol checks, expected
-artifacts, and installation instructions. This keeps router-specific changes
-isolated while the build logic stays in one place.
-
-## Supported routers
-
-| Router | Branch | ImmortalWrt source | Notes |
+| Device id | Device | Firmware profile | U-Boot board |
 | --- | --- | --- | --- |
-| Aigo AGS21 | [`aigo-ags21`](https://github.com/kingflag/wrt_action/tree/aigo-ags21/routers/aigo-ags21) | `kingflag/immortalwrt` @ `ags21-support` | MT7981B, 1 GB DDR4, 64 GB eMMC, OpenWrt U-Boot |
+| `aigo-ags21` | Aigo AGS21 | `aigo_ags21` | `aigo_s21` |
+| `clx-s20p` | CLX S20P | `clx_s20p` | `clx_s20` |
 
-Router-specific documentation is in the `README.md` on each router branch. For
-the Aigo AGS21, see the [aigo-ags21 README](https://github.com/kingflag/wrt_action/blob/aigo-ags21/routers/aigo-ags21/README.md).
+This is a personal-fork build, not an official ImmortalWrt distribution.
 
-## How it works
+## Based on two upstream repositories
 
-The shared workflow is [.github/workflows/build-router.yml](.github/workflows/build-router.yml).
-A manual run takes:
+This repository's configuration and workflow are **based on and modified for
+this build** from these two projects:
 
-- **router**: the router branch name, for example `aigo-ags21`
-- **source_ref**: optional override for the ImmortalWrt branch or tag; leave it
-  empty to use the value from the router branch's `router.env`
+1. **[chasey-dev/immortalwrt-mt798x-rebase](https://github.com/chasey-dev/immortalwrt-mt798x-rebase)**
+   - Branch: `25.12`
+   - Pinned commit: `6b6cb49719cc3ec228ee373fe767ddf48c525a70`
+   - Used as the firmware source: Linux, DTS, device profiles, MTK Wi-Fi
+     drivers/packages, rootfs and image recipes.
+   - Device `.config` files here are derived from that project's
+     `defconfig/mt7986-ax6000.config` and `defconfig/mt7981-ax3000.config`
+     and trimmed to select one router for this build.
+   - This downstream source includes MediaTek's proprietary/restricted Wi-Fi
+     driver packages. They are used only for this personal fork; they are not
+     open-source drivers and are not intended for an upstream ImmortalWrt
+     submission. See the upstream project and its license files.
+2. **[Yuzhii0718/bl-mt798x-dhcpd](https://github.com/Yuzhii0718/bl-mt798x-dhcpd)**
+   - Submodule: `third_party/bl-mt798x-dhcpd`
+   - Pinned commit: `e4cf4dc72d451dc7a86c9508390ad5a2e50743c4`
+     (`2026.10.30-1213-all`)
+   - Used unmodified as a subproject to build the optional ATF/U-Boot FIP and
+     BL2 for the friendly U-Boot with Web failsafe UI.
 
-The workflow then:
+The original projects retain their own copyrights and licenses. No official
+`immortalwrt/immortalwrt` or `padavanonly` source is required.
 
-1. Checks out the selected router branch as the router profile.
-2. Reads `router.env`, `required-config.txt`, and `required-artifacts.txt` from
-   `routers/<router>/` on that branch.
-3. Clones the configured ImmortalWrt source branch.
-4. Installs feeds, applies the router's build config, and runs `make defconfig`.
-5. Verifies every required config symbol is enabled.
-6. Builds the firmware and its in-tree bootloader artifacts.
-7. Verifies every expected artifact exists.
-8. Uploads an Actions artifact named `immortalwrt-<router>-<run_number>`.
-9. Creates a GitHub Release tagged
-   `<router>-<source_ref>-<YYYYMMDD-HHMM>-r<run_number>` with the same files.
-
-No repository secrets are required when the source repository is public.
-
-## Running a build
-
-1. Open the repository's **Actions** tab.
-2. Select **Build Router Firmware**.
-3. Click **Run workflow**.
-4. Keep the default `router` (`aigo-ags21`) or enter another router branch name.
-   Optionally fill `source_ref` to test another ImmortalWrt branch or tag.
-5. Wait for the run to finish, then download the artifact from the run page.
-
-Artifacts are kept for 30 days. Each artifact contains the router images, the
-U-Boot artifacts when applicable, `build.config`, `build-info.txt`, the router
-profile files, and a `SHA256SUMS` file. The same files are attached to the
-GitHub Release created by the workflow.
-
-### Publishing an existing build
-
-The **Publish Router Release** workflow can publish an already completed
-artifact without rebuilding it. Provide:
-
-- **router**: the router branch name, for example `aigo-ags21`
-- **run_id**: the numeric ID of the workflow run that produced the artifact
-- **tag**: a new release tag such as `aigo-ags21-ags21-support-20261219-1821-r2`
-- **artifact_name**: optional exact artifact name; leave it empty to match
-  `immortalwrt-<router>-*`
-
-The workflow checks the artifact checksum before creating the release.
-
-## Router branch layout
-
-Each router branch is based on `main` and keeps its files under
-`routers/<router>/`, so it can be merged back into `main` through a normal pull
-request without touching the shared README or workflow. It should contain at
-least:
+## Repository layout
 
 ```text
-routers/<router>/
-├── README.md                 Router-specific documentation and installation steps
-├── router.env                Router metadata consumed by the shared workflow
-├── required-config.txt       One enabled CONFIG_<symbol>=y symbol per line
-├── required-artifacts.txt    One output glob per line, relative to bin/targets/mediatek/filogic
-└── configs/<device>.config   ImmortalWrt build configuration for the router
+.github/workflows/build.yml        Build firmware + optional friendly U-Boot
+devices/aigo-ags21/
+  device.env                       Device and build settings
+  firmware.config                  chasey-dev 25.12 .config for AGS21
+  required-config.txt              Config symbols verified after make defconfig
+  required-artifacts.txt           Firmware files required in the bundle
+  README.md                        Hardware and installation notes
+devices/clx-s20p/                  Same layout for CLX S20P
+third_party/bl-mt798x-dhcpd/        Pinned Git submodule (Yuzhii U-Boot/ATF)
+LICENSE
+README.md
 ```
 
-An example `router.env`:
+## Building
 
-```bash
-ROUTER_NAME="Aigo AGS21"
-SOURCE_REPO="kingflag/immortalwrt"
-SOURCE_REF="ags21-support"
-CONFIG_FILE="configs/aigo_ags21.config"
-ARTIFACT_GLOB="*aigo_ags21*"
-```
+1. Open the repository's **Actions** tab.
+2. Select **Build Firmware** and click **Run workflow**.
+3. Choose `device`: `aigo-ags21` (default) or `clx-s20p`.
+4. Keep `build_friendly_uboot` enabled (default) to produce the Yuzhii FIP and
+   BL2 together with the firmware. Disable it to build only the chasey-dev
+   firmware.
+5. Wait for the run to finish, or use the firmware Release created at the end.
 
-The router branch does not need a workflow of its own. All supported routers
-use the **Build Router Firmware** and **Publish Router Release** workflows on
-`main`.
+Only two external sources are used:
 
-## Adding a router
+- `chasey-dev/immortalwrt-mt798x-rebase` at the pinned firmware commit above
+- `Yuzhii0718/bl-mt798x-dhcpd` at the submodule commit above
 
-1. Create a new branch from `main` with the lowercase, hyphenated router id, for
-   example `vendor-model`.
-2. Add `routers/<router>/router.env`, `required-config.txt`,
-   `required-artifacts.txt`, the ImmortalWrt config under `configs/`, and a
-   router-specific `README.md` with hardware details, outputs, and
-   installation/upgrade instructions.
-3. Add the router to the table above on `main`.
-4. Open a pull request from the router branch to `main`. Merging it records the
-   router profile in `main`; the branch remains the source of truth for that
-   router's builds.
-5. Run **Build Router Firmware** with the new branch name as `router`.
+The workflow does not use `diy-part1.sh`/`diy-part2.sh`, does not clone extra
+third-party plugins, and does not modify the chasey-dev source tree. It only
+copies the selected device `.config` and runs `make defconfig`/`make`.
 
-The shared workflow only needs to be changed when the build process itself
-changes, not when a new router is added.
+## Output bundle
+
+The artifact is named `wrt_action-<device>-<run_number>` and the release tag is
+`<device>-chasey-25.12-<YYYYMMDD-HHMM>-r<run_number>`.
+
+The flat bundle contains:
+
+- Firmware files listed in the device's `required-artifacts.txt`:
+  - AGS21: `*aigo_ags21-emmc-gpt.bin`,
+    `*aigo_ags21-initramfs-recovery.itb`,
+    `*aigo_ags21-squashfs-sysupgrade.itb`
+  - S20P: `*clx_s20p-initramfs-kernel.bin`,
+    `*clx_s20p-squashfs-sysupgrade.bin`
+- When enabled, one friendly U-Boot `fip-mt798x_*.bin` and its matching
+  `bl2-mt798x_*.img` from `Yuzhii0718/bl-mt798x-dhcpd` (SP2, default variant,
+  bootstrap failsafe theme)
+- `build-info.txt`: both source repositories and commits, device, U-Boot
+  settings, build time, workflow run and release tag
+- `firmware.config`: the exact config after `make defconfig`
+- `firmware-profiles.json` and `firmware-upstream-sha256sums` when produced by
+  the upstream build
+- `device.env`, `DEVICE_README.md`
+- `SHA256SUMS`: SHA-256 checksums for the bundle members
+
+Artifacts are kept for 30 days. The same files are attached to a GitHub
+Release.
+
+## Device notes
+
+- [Aigo AGS21](devices/aigo-ags21/README.md)
+- [CLX S20P](devices/clx-s20p/README.md)
+
+Read the device README before flashing. The first installation can change the
+boot chain and partition layout; always make a full backup and keep UART or
+MaskROM recovery available.
+
+## Updating the pins
+
+- Firmware source: update `FIRMWARE_BRANCH`/`FIRMWARE_REF` in both
+  `devices/*/device.env`, then re-check the configs and artifact names.
+- Friendly U-Boot: update the submodule to the new commit and update the commit
+  recorded here; keep the gitlink and the documentation in sync.
+- Wi-Fi packages in the chasey-dev tree are MediaTek proprietary code. Use
+  them in this personal fork only within the permissions you have; see the
+  upstream licensing terms.

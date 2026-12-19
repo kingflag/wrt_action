@@ -1,0 +1,3 @@
+[submodule "third_party/bl-mt798x-dhcpd"]
+	path = third_party/bl-mt798x-dhcpd
+	url = https://github.com/Yuzhii0718/bl-mt798x-dhcpd.git

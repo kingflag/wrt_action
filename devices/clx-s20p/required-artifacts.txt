@@ -1,0 +1,2 @@
+*clx_s20p-initramfs-kernel.bin
+*clx_s20p-squashfs-sysupgrade.bin
