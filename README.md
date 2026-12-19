@@ -12,10 +12,10 @@ isolated while the build logic stays in one place.
 
 | Router | Branch | ImmortalWrt source | Notes |
 | --- | --- | --- | --- |
-| Aigo AGS21 | [`aigo-ags21`](https://github.com/kingflag/wrt_action/tree/aigo-ags21) | `kingflag/immortalwrt` @ `ags21-support` | MT7981B, 1 GB DDR4, 64 GB eMMC, OpenWrt U-Boot |
+| Aigo AGS21 | [`aigo-ags21`](https://github.com/kingflag/wrt_action/tree/aigo-ags21/routers/aigo-ags21) | `kingflag/immortalwrt` @ `ags21-support` | MT7981B, 1 GB DDR4, 64 GB eMMC, OpenWrt U-Boot |
 
 Router-specific documentation is in the `README.md` on each router branch. For
-the Aigo AGS21, see the [aigo-ags21 README](https://github.com/kingflag/wrt_action/blob/aigo-ags21/README.md).
+the Aigo AGS21, see the [aigo-ags21 README](https://github.com/kingflag/wrt_action/blob/aigo-ags21/routers/aigo-ags21/README.md).
 
 ## How it works
 
@@ -30,7 +30,7 @@ The workflow then:
 
 1. Checks out the selected router branch as the router profile.
 2. Reads `router.env`, `required-config.txt`, and `required-artifacts.txt` from
-   that branch.
+   `routers/<router>/` on that branch.
 3. Clones the configured ImmortalWrt source branch.
 4. Installs feeds, applies the router's build config, and runs `make defconfig`.
 5. Verifies every required config symbol is enabled.
@@ -55,14 +55,18 @@ profile files, and a `SHA256SUMS` file.
 
 ## Router branch layout
 
-Each router branch should contain at least:
+Each router branch is based on `main` and keeps its files under
+`routers/<router>/`, so it can be merged back into `main` through a normal pull
+request without touching the shared README or workflow. It should contain at
+least:
 
 ```text
-README.md                 Router-specific documentation and installation steps
-router.env                Router metadata consumed by the shared workflow
-required-config.txt       One enabled CONFIG_<symbol>=y symbol per line
-required-artifacts.txt    One output glob per line, relative to bin/targets/mediatek/filogic
-configs/<device>.config   ImmortalWrt build configuration for the router
+routers/<router>/
+├── README.md                 Router-specific documentation and installation steps
+├── router.env                Router metadata consumed by the shared workflow
+├── required-config.txt       One enabled CONFIG_<symbol>=y symbol per line
+├── required-artifacts.txt    One output glob per line, relative to bin/targets/mediatek/filogic
+└── configs/<device>.config   ImmortalWrt build configuration for the router
 ```
 
 An example `router.env`:
@@ -80,13 +84,17 @@ use the workflow on `main`.
 
 ## Adding a router
 
-1. Create a new branch named with the lowercase, hyphenated router id, for
+1. Create a new branch from `main` with the lowercase, hyphenated router id, for
    example `vendor-model`.
-2. Add `router.env`, `required-config.txt`, `required-artifacts.txt`, the
-   ImmortalWrt config under `configs/`, and a router-specific `README.md` with
-   hardware details, outputs, and installation/upgrade instructions.
+2. Add `routers/<router>/router.env`, `required-config.txt`,
+   `required-artifacts.txt`, the ImmortalWrt config under `configs/`, and a
+   router-specific `README.md` with hardware details, outputs, and
+   installation/upgrade instructions.
 3. Add the router to the table above on `main`.
-4. Run **Build Router Firmware** with the new branch name as `router`.
+4. Open a pull request from the router branch to `main`. Merging it records the
+   router profile in `main`; the branch remains the source of truth for that
+   router's builds.
+5. Run **Build Router Firmware** with the new branch name as `router`.
 
 The shared workflow only needs to be changed when the build process itself
 changes, not when a new router is added.

@@ -58,11 +58,16 @@ jobs:
       - name: Load router profile
         run: |
           set -euo pipefail
-          profile="$GITHUB_WORKSPACE/profile"
+          profile="$GITHUB_WORKSPACE/profile/routers/$ROUTER"
+
+          if [[ ! -d "$profile" ]]; then
+            echo "::error title=Incomplete router profile::Branch ${ROUTER} has no routers/${ROUTER} directory."
+            exit 1
+          fi
 
           for file in README.md router.env required-config.txt required-artifacts.txt; do
             if [[ ! -f "$profile/$file" ]]; then
-              echo "::error title=Incomplete router profile::Branch ${ROUTER} is missing ${file}."
+              echo "::error title=Incomplete router profile::Branch ${ROUTER} is missing routers/${ROUTER}/${file}."
               exit 1
             fi
           done
