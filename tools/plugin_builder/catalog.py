@@ -1,0 +1,203 @@
+"""Load and validate the on-disk module catalog."""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path, PurePosixPath
+from typing import Dict, Iterable, Mapping, Tuple
+
+from .model import Module, PluginError, Source
+
+_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+_PACKAGE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.+_-]*$")
+_CONFIG = re.compile(r"^(CONFIG_[A-Za-z0-9_.+-]+)=y$")
+_COMMIT = re.compile(r"^[0-9a-f]{40}$")
+_SOURCE_URL = re.compile(
+    r"^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\.git$"
+)
+_MODULE_KEYS = {
+    "schema",
+    "id",
+    "title",
+    "description",
+    "requires",
+    "conflicts",
+    "packages",
+    "config",
+    "sources",
+}
+_SOURCE_KEYS = {"name", "url", "commit", "dest", "remove"}
+
+
+def _text(value: object, label: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise PluginError(f"{label} must be a non-empty string")
+    return value.strip()
+
+
+def _string_list(value: object, label: str) -> Tuple[str, ...]:
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        raise PluginError(f"{label} must be a list of strings")
+    return tuple(value)
+
+
+def _validate_id(value: str, label: str) -> str:
+    if not _ID.fullmatch(value) or len(value) > 40:
+        raise PluginError(f"{label} must be a lowercase kebab-case id: {value!r}")
+    return value
+
+
+def _relative_path(value: str, label: str) -> PurePosixPath:
+    path = PurePosixPath(value)
+    if (
+        not value
+        or value.startswith("/")
+        or "\\" in value
+        or ".." in path.parts
+        or "." in path.parts
+        or not path.parts
+    ):
+        raise PluginError(f"{label} must be a normalized relative POSIX path: {value!r}")
+    return path
+
+
+def _source_from_dict(raw: Mapping[str, object], module_id: str, index: int) -> Source:
+    label = f"{module_id}.sources[{index}]"
+    unknown = set(raw) - _SOURCE_KEYS
+    if unknown:
+        raise PluginError(f"{label} has unknown fields: {', '.join(sorted(unknown))}")
+    for field in ("name", "url", "commit", "dest"):
+        if field not in raw:
+            raise PluginError(f"{label} is missing {field}")
+
+    name = _validate_id(_text(raw["name"], f"{label}.name"), f"{label}.name")
+    url = _text(raw["url"], f"{label}.url")
+    commit = _text(raw["commit"], f"{label}.commit")
+    if not _SOURCE_URL.fullmatch(url):
+        raise PluginError(f"{label}.url must be a GitHub https clone URL ending in .git")
+    if not _COMMIT.fullmatch(commit):
+        raise PluginError(f"{label}.commit must be a full lowercase git commit SHA")
+
+    destination = _relative_path(_text(raw["dest"], f"{label}.dest"), f"{label}.dest")
+    if destination.parts[:2] != ("package", "custom") or len(destination.parts) < 3:
+        raise PluginError(f"{label}.dest must be below package/custom/")
+
+    remove = _string_list(raw.get("remove", []), f"{label}.remove")
+    for item in remove:
+        path = _relative_path(item, f"{label}.remove")
+        if path.parts[0] not in {"feeds", "package"}:
+            raise PluginError(f"{label}.remove may only target feeds/ or package/")
+    return Source(
+        name=name,
+        url=url,
+        commit=commit,
+        destination=str(destination),
+        remove=remove,
+    )
+
+
+def _module_from_mapping(raw: Mapping[str, object], directory: str) -> Module:
+    unknown = set(raw) - _MODULE_KEYS
+    if unknown:
+        raise PluginError(f"{directory}: unknown fields: {', '.join(sorted(unknown))}")
+    missing = _MODULE_KEYS - set(raw) - {"requires", "conflicts", "config", "sources"}
+    if missing:
+        raise PluginError(f"{directory}: missing fields: {', '.join(sorted(missing))}")
+    if raw.get("schema") != 1:
+        raise PluginError(f"{directory}: schema must be 1")
+
+    module_id = _validate_id(_text(raw["id"], f"{directory}.id"), f"{directory}.id")
+    if module_id != directory:
+        raise PluginError(f"{directory}: directory name must match module id {module_id!r}")
+    title = _text(raw["title"], f"{directory}.title")
+    description = _text(raw["description"], f"{directory}.description")
+    requires = tuple(
+        _validate_id(value, f"{directory}.requires")
+        for value in _string_list(raw.get("requires", []), f"{directory}.requires")
+    )
+    conflicts = tuple(
+        _validate_id(value, f"{directory}.conflicts")
+        for value in _string_list(raw.get("conflicts", []), f"{directory}.conflicts")
+    )
+    packages = tuple(_string_list(raw.get("packages", []), f"{directory}.packages"))
+    for package in packages:
+        if not _PACKAGE.fullmatch(package):
+            raise PluginError(f"{directory}: invalid package name {package!r}")
+    config = tuple(_string_list(raw.get("config", []), f"{directory}.config"))
+    for line in config:
+        if not _CONFIG.fullmatch(line):
+            raise PluginError(
+                f"{directory}: config entries must be CONFIG_<symbol>=y: {line!r}"
+            )
+    if not packages and not config and not any(raw.get("sources", [])):
+        raise PluginError(f"{directory}: a module must enable a package or add a source")
+
+    sources_raw = raw.get("sources", [])
+    if not isinstance(sources_raw, list) or not all(
+        isinstance(item, dict) for item in sources_raw
+    ):
+        raise PluginError(f"{directory}.sources must be a list of objects")
+    sources = tuple(
+        _source_from_dict(item, module_id, index)
+        for index, item in enumerate(sources_raw)
+    )
+    return Module(
+        id=module_id,
+        title=title,
+        description=description,
+        packages=packages,
+        config=config,
+        requires=requires,
+        conflicts=conflicts,
+        sources=sources,
+    )
+
+
+class ModuleCatalog:
+    """An immutable collection of modules loaded from plugin directories."""
+
+    def __init__(self, modules: Iterable[Module]):
+        self._modules: Dict[str, Module] = {module.id: module for module in modules}
+        if not self._modules:
+            raise PluginError("No plugin modules were found")
+        for module in self._modules.values():
+            if module.id in module.requires:
+                raise PluginError(f"{module.id}: a module cannot require itself")
+            if module.id in module.conflicts:
+                raise PluginError(f"{module.id}: a module cannot conflict with itself")
+            for reference in module.requires + module.conflicts:
+                if reference not in self._modules:
+                    raise PluginError(
+                        f"{module.id}: references unknown module {reference!r}"
+                    )
+
+    @classmethod
+    def from_directory(cls, directory: Path) -> "ModuleCatalog":
+        modules = []
+        for child in sorted(directory.iterdir(), key=lambda path: path.name):
+            if child.name.startswith("."):
+                continue
+            if not child.is_dir() or not (child / "module.json").is_file():
+                raise PluginError(f"{child.name}: expected a directory with module.json")
+            try:
+                raw = json.loads((child / "module.json").read_text(encoding="utf-8"))
+            except (OSError, UnicodeError, json.JSONDecodeError) as error:
+                raise PluginError(f"{child.name}/module.json: {error}") from error
+            if not isinstance(raw, dict):
+                raise PluginError(f"{child.name}/module.json must contain an object")
+            modules.append(_module_from_mapping(raw, child.name))
+        return cls(modules)
+
+    def get(self, module_id: str) -> Module:
+        try:
+            return self._modules[module_id]
+        except KeyError as error:
+            raise PluginError(f"Unknown module: {module_id}") from error
+
+    @property
+    def ids(self) -> Tuple[str, ...]:
+        return tuple(self._modules)
+
+    def __iter__(self):
+        return iter(self._modules.values())

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "poweroffdevice",
+  "title": "Power Off Device",
+  "description": "LuCI page for an orderly device power-off from a pinned third-party repository.",
+  "requires": [],
+  "conflicts": [],
+  "packages": ["luci-app-poweroffdevice"],
+  "config": [],
+  "sources": [
+    {
+      "name": "luci-app-poweroffdevice",
+      "url": "https://github.com/sirpdboy/luci-app-poweroffdevice.git",
+      "commit": "8f53359c3234c7c398b846b5425f9b0b017c03ec",
+      "dest": "package/custom/poweroffdevice"
+    }
+  ]
+}

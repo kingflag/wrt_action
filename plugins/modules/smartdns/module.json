@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "smartdns",
+  "title": "SmartDNS",
+  "description": "SmartDNS server and its LuCI panel from the 25.12 feeds.",
+  "requires": [],
+  "conflicts": [],
+  "packages": ["luci-app-smartdns"],
+  "config": [],
+  "sources": []
+}

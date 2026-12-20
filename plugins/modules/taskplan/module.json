@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "taskplan",
+  "title": "Task Plan",
+  "description": "Scheduled and startup task management from a pinned third-party repository.",
+  "requires": [],
+  "conflicts": [],
+  "packages": ["luci-app-taskplan"],
+  "config": [],
+  "sources": [
+    {
+      "name": "luci-app-taskplan",
+      "url": "https://github.com/sirpdboy/luci-app-taskplan.git",
+      "commit": "babd67a496a592ad9bd625fbc08db804cff45ab9",
+      "dest": "package/custom/taskplan"
+    }
+  ]
+}

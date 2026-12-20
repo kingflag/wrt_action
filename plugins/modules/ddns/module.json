@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "ddns",
+  "title": "Dynamic DNS",
+  "description": "DDNS scripts and the LuCI Dynamic DNS panel from the 25.12 feeds.",
+  "requires": [],
+  "conflicts": [],
+  "packages": ["luci-app-ddns"],
+  "config": [],
+  "sources": []
+}

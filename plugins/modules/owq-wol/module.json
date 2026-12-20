@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "owq-wol",
+  "title": "OWQ visual Wake-on-LAN",
+  "description": "Visual Wake-on-LAN panel from a pinned third-party repository.",
+  "requires": [],
+  "conflicts": [],
+  "packages": ["luci-app-owq-wol"],
+  "config": [],
+  "sources": [
+    {
+      "name": "luci-app-owq-wol",
+      "url": "https://github.com/isalikai/luci-app-owq-wol.git",
+      "commit": "06a6fbf2996671516d5257e01d497b8803c45d89",
+      "dest": "package/custom/owq-wol"
+    }
+  ]
+}

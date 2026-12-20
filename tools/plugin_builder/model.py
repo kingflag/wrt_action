@@ -1,0 +1,52 @@
+"""Domain objects and errors for the plugin builder."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Tuple
+
+
+class PluginError(Exception):
+    """An invalid or unsatisfiable plugin selection."""
+
+
+@dataclass(frozen=True)
+class Source:
+    """A pinned third-party source tree installed below package/custom."""
+
+    name: str
+    url: str
+    commit: str
+    destination: str
+    remove: Tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class Module:
+    """A self-contained, opt-in firmware feature."""
+
+    id: str
+    title: str
+    description: str
+    packages: Tuple[str, ...]
+    config: Tuple[str, ...]
+    requires: Tuple[str, ...]
+    conflicts: Tuple[str, ...]
+    sources: Tuple[Source, ...]
+
+
+@dataclass(frozen=True)
+class Plan:
+    """A dependency-closed, conflict-free module selection."""
+
+    requested: Tuple[str, ...]
+    modules: Tuple[Module, ...]
+
+    @property
+    def ids(self) -> Tuple[str, ...]:
+        return tuple(module.id for module in self.modules)
+
+    @property
+    def sources(self) -> Tuple[Source, ...]:
+        unique = {source for module in self.modules for source in module.sources}
+        return tuple(sorted(unique, key=lambda source: source.destination))

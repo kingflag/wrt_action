@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "id": "aurora",
+  "title": "Aurora theme",
+  "description": "Aurora LuCI theme and its configuration panel from two pinned third-party repositories.",
+  "requires": [],
+  "conflicts": [],
+  "packages": ["luci-theme-aurora", "luci-app-aurora-config"],
+  "config": [],
+  "sources": [
+    {
+      "name": "luci-theme-aurora",
+      "url": "https://github.com/eamonxg/luci-theme-aurora.git",
+      "commit": "1e0488f3e521e965a18e6ee7735085f01dd07019",
+      "dest": "package/custom/aurora/luci-theme-aurora"
+    },
+    {
+      "name": "luci-app-aurora-config",
+      "url": "https://github.com/eamonxg/luci-app-aurora-config.git",
+      "commit": "a5299ce0144859f47683ec3bc40805bf616f534f",
+      "dest": "package/custom/aurora/luci-app-aurora-config"
+    }
+  ]
+}

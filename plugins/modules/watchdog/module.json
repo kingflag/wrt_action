@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "watchdog",
+  "title": "Route security watchdog",
+  "description": "Watchdog helper and LuCI panel from a pinned third-party repository.",
+  "requires": [],
+  "conflicts": [],
+  "packages": ["luci-app-watchdog"],
+  "config": [],
+  "sources": [
+    {
+      "name": "luci-app-watchdog",
+      "url": "https://github.com/sirpdboy/luci-app-watchdog.git",
+      "commit": "4c0ad625c7385c20e53aca9bcb78fa4ba518991c",
+      "dest": "package/custom/watchdog"
+    }
+  ]
+}

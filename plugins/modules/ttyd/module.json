@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "ttyd",
+  "title": "ttyd web terminal",
+  "description": "Web terminal and its LuCI application from the 25.12 feeds.",
+  "requires": [],
+  "conflicts": [],
+  "packages": ["luci-app-ttyd"],
+  "config": [],
+  "sources": []
+}

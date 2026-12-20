@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "authshield",
+  "title": "AuthShield",
+  "description": "Login intrusion prevention using nftables, from a pinned third-party repository.",
+  "requires": [],
+  "conflicts": [],
+  "packages": ["luci-app-authshield"],
+  "config": [],
+  "sources": [
+    {
+      "name": "luci-app-authshield",
+      "url": "https://github.com/iv7777/luci-app-authshield.git",
+      "commit": "7fa9e1810e2c21ca4ae9f76221b70440181dfbdc",
+      "dest": "package/custom/authshield"
+    }
+  ]
+}

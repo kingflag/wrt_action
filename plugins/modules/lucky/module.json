@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "lucky",
+  "title": "Lucky",
+  "description": "Lucky gateway toolkit and LuCI panel from a pinned third-party repository. Its upstream binary recipe uses PKG_HASH:=skip.",
+  "requires": [],
+  "conflicts": [],
+  "packages": ["luci-app-lucky"],
+  "config": [],
+  "sources": [
+    {
+      "name": "luci-app-lucky",
+      "url": "https://github.com/gdy666/luci-app-lucky.git",
+      "commit": "6a45642e369c70d8eb4ecb7aba092e2787d42dfb",
+      "dest": "package/custom/lucky"
+    }
+  ]
+}

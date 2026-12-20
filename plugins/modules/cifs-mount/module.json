@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "cifs-mount",
+  "title": "CIFS mount client",
+  "description": "LuCI SMB/CIFS client mount support from the 25.12 feeds.",
+  "requires": [],
+  "conflicts": [],
+  "packages": ["luci-app-cifs-mount"],
+  "config": [],
+  "sources": []
+}

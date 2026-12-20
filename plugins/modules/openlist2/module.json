@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "openlist2",
+  "title": "OpenList2",
+  "description": "OpenList2 web file listing and LuCI panel from a pinned third-party repository.",
+  "requires": [],
+  "conflicts": [],
+  "packages": ["luci-app-openlist2"],
+  "config": [],
+  "sources": [
+    {
+      "name": "luci-app-openlist2",
+      "url": "https://github.com/sbwml/luci-app-openlist2.git",
+      "commit": "33b3a5d8d517984cabf6c5c4cda27062b3a04a19",
+      "dest": "package/custom/openlist2"
+    }
+  ]
+}

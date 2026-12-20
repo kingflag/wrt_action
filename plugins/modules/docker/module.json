@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "docker",
+  "title": "Docker and Docker Man",
+  "description": "Docker Engine packages and the LuCI Docker Man panel from the 25.12 feeds.",
+  "requires": [],
+  "conflicts": [],
+  "packages": ["luci-app-dockerman"],
+  "config": [],
+  "sources": []
+}

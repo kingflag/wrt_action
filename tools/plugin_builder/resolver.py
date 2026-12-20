@@ -1,0 +1,86 @@
+"""Pure dependency and conflict resolution for plugin modules."""
+
+from __future__ import annotations
+
+import re
+from collections import defaultdict
+from typing import Dict, List, Sequence, Set
+
+from .catalog import ModuleCatalog
+from .model import Module, Plan, PluginError, Source
+
+_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+
+
+def parse_selection(raw: str | None) -> tuple[str, ...]:
+    """Parse a comma/whitespace separated selection while preserving order."""
+
+    if not raw or not raw.strip():
+        return ()
+    requested: List[str] = []
+    for token in re.split(r"[,\s]+", raw.strip().lower()):
+        if not token or token in requested:
+            continue
+        if not _ID.fullmatch(token):
+            raise PluginError(f"Invalid module id: {token!r}")
+        requested.append(token)
+    return tuple(requested)
+
+
+def _closure(catalog: ModuleCatalog, requested: Sequence[str]) -> list[str]:
+    resolved: Set[str] = set()
+    active: List[str] = []
+
+    def visit(module_id: str) -> None:
+        if module_id in resolved:
+            return
+        if module_id in active:
+            cycle = " -> ".join(active[active.index(module_id) :] + [module_id])
+            raise PluginError(f"Dependency cycle: {cycle}")
+        module = catalog.get(module_id)
+        active.append(module_id)
+        for dependency in module.requires:
+            visit(dependency)
+        active.pop()
+        resolved.add(module_id)
+
+    for module_id in requested:
+        visit(catalog.get(module_id).id)
+    return sorted(resolved)
+
+
+def _check_conflicts(modules: Sequence[Module]) -> None:
+    selected = {module.id for module in modules}
+    for module in modules:
+        clashes = sorted(set(module.conflicts) & selected)
+        if clashes:
+            raise PluginError(
+                f"Module {module.id!r} conflicts with: {', '.join(clashes)}"
+            )
+
+
+def _check_source_collisions(modules: Sequence[Module]) -> None:
+    by_destination: Dict[str, Set[Source]] = defaultdict(set)
+    by_name: Dict[str, Set[Source]] = defaultdict(set)
+    for module in modules:
+        for source in module.sources:
+            by_destination[source.destination].add(source)
+            by_name[source.name].add(source)
+    for destination, variants in sorted(by_destination.items()):
+        if len(variants) > 1:
+            raise PluginError(
+                f"Multiple sources target the same destination: {destination}"
+            )
+    for name, variants in sorted(by_name.items()):
+        if len(variants) > 1:
+            raise PluginError(f"Source name {name!r} is defined more than once")
+
+
+def resolve(raw_selection: str | None, catalog: ModuleCatalog) -> Plan:
+    """Resolve a user selection into a deterministic, closed module plan."""
+
+    requested = parse_selection(raw_selection)
+    modules = tuple(catalog.get(module_id) for module_id in _closure(catalog, requested))
+    _check_conflicts(modules)
+    _check_source_collisions(modules)
+    return Plan(requested=requested, modules=modules)

@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "samba4",
+  "title": "Samba 4 userspace file server",
+  "description": "Samba 4 server and LuCI share management. Do not enable its service together with KSMBD.",
+  "requires": [],
+  "conflicts": ["ksmbd"],
+  "packages": ["luci-app-samba4"],
+  "config": [],
+  "sources": []
+}

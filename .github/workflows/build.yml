@@ -18,18 +18,24 @@ on:
         required: false
         default: true
         type: boolean
+      plugins:
+        description: Optional plugin IDs, comma-separated (e.g. ttyd,aurora,lucky). Empty keeps the pure firmware.
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: write
 
 concurrency:
-  group: build-${{ inputs.device }}
+  group: build-${{ inputs.device }}-${{ inputs.plugins }}
   cancel-in-progress: true
 
 env:
   TZ: Asia/Shanghai
   DEVICE: ${{ inputs.device }}
   BUILD_FRIENDLY_UBOOT: ${{ inputs.build_friendly_uboot }}
+  PLUGIN_SELECTION: ${{ inputs.plugins }}
 
 jobs:
   build:
@@ -149,6 +155,19 @@ jobs:
             echo "- U-Boot board: \`${UBOOT_BOARD}\` / \`${UBOOT_SOC}\` / \`${UBOOT_VERSION}\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Test plugin builder
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Plan optional plugin modules
+        run: |
+          set -euo pipefail
+          python3 -m tools.plugin_builder.cli plan \
+            --selection "$PLUGIN_SELECTION" \
+            --modules-dir "$GITHUB_WORKSPACE/plugins/modules" \
+            --output "$RUNNER_TEMP/plugin-plan.json" \
+            --github-env "$GITHUB_ENV" \
+            --summary "$GITHUB_STEP_SUMMARY"
+
       - name: Check runner resources
         run: |
           df -hT
@@ -251,12 +270,25 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
+      - name: Materialize optional plugin sources
+        run: |
+          set -euo pipefail
+          python3 -m tools.plugin_builder.cli install-sources \
+            --plan "$PLUGIN_PLAN" \
+            --openwrt-root /workdir/openwrt
+
       - name: Load firmware configuration
         run: |
           set -euo pipefail
-          cp "$GITHUB_WORKSPACE/$FIRMWARE_CONFIG" /workdir/openwrt/.config
+          python3 -m tools.plugin_builder.cli render-config \
+            --input "$GITHUB_WORKSPACE/$FIRMWARE_CONFIG" \
+            --plan "$PLUGIN_PLAN" \
+            --output /workdir/openwrt/.config
           cd /workdir/openwrt
           make defconfig
+          PYTHONPATH="$GITHUB_WORKSPACE" python3 -m tools.plugin_builder.cli verify-config \
+            --plan "$PLUGIN_PLAN" \
+            --config /workdir/openwrt/.config
 
           missing=0
           while IFS= read -r symbol; do
@@ -308,6 +340,9 @@ jobs:
           cp .config dist/firmware.config
           cp "$DEVICE_DIR/README.md" dist/DEVICE_README.md
           cp "$DEVICE_DIR/device.env" dist/device.env
+          PYTHONPATH="$GITHUB_WORKSPACE" python3 -m tools.plugin_builder.cli export-report \
+            --plan "$PLUGIN_PLAN" \
+            --output dist/plugins-manifest.json
 
           if [[ "${BUILD_FRIENDLY_UBOOT,,}" == "true" ]]; then
             [[ "${UBOOT_BUILT:-false}" == "true" ]] || {
@@ -334,6 +369,9 @@ jobs:
           firmware_branch=${FIRMWARE_BRANCH}
           firmware_source_commit=${FIRMWARE_SOURCE_SHA}
           firmware_config=${FIRMWARE_CONFIG}
+          plugin_modules=${PLUGIN_MODULES_LABEL}
+          plugin_source_count=${PLUGIN_SOURCE_COUNT}
+          plugin_manifest=plugins-manifest.json
           uboot_included=${BUILD_FRIENDLY_UBOOT}
           uboot_repository=https://github.com/${UBOOT_SOURCE_REPO}
           uboot_source_commit=${UBOOT_SOURCE_SHA}
@@ -381,6 +419,7 @@ jobs:
 
           Device: ${DEVICE_NAME} (${DEVICE})
           Friendly U-Boot included: ${BUILD_FRIENDLY_UBOOT}
+          Optional plugin modules: ${PLUGIN_MODULES_LABEL}
           Firmware packages include MediaTek Wi-Fi from the chasey-dev downstream source.
           This is a personal-fork build, not an official ImmortalWrt release.
 
@@ -391,8 +430,8 @@ jobs:
           Installation and upgrade notes:
           https://github.com/${GITHUB_REPOSITORY}/blob/main/devices/${DEVICE}/README.md
 
-          The release contains the firmware images and, when enabled, the Yuzhii
-          FIP and BL2 images, build-info.txt and SHA256SUMS.
+          The release contains the firmware images, plugins-manifest.json and,
+          when enabled, the Yuzhii FIP and BL2 images, build-info.txt and SHA256SUMS.
           EOF
 
           gh release create "$RELEASE_TAG" /workdir/openwrt/dist/* \

@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "diskman",
+  "title": "Disk Manager",
+  "description": "LuCI disk, partition, filesystem and mount manager from the 25.12 feeds.",
+  "requires": [],
+  "conflicts": [],
+  "packages": ["luci-app-diskman"],
+  "config": [],
+  "sources": []
+}

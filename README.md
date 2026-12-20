@@ -42,6 +42,10 @@ The original projects retain their own copyrights and licenses. No official
 
 ```text
 .github/workflows/build.yml        Build firmware + optional friendly U-Boot
+plugins/modules/<id>/module.json   Opt-in, declarative plugin modules
+plugins/README.md                  Module catalog and extension contract
+tools/plugin_builder/              Planner, config overlay, pinned-source installer
+tests/test_plugin_builder.py       Unit tests for the plugin builder
 devices/aigo-ags21/
   device.env                       Device and build settings
   firmware.config                  chasey-dev 25.12 .config for AGS21
@@ -62,16 +66,21 @@ README.md
 4. Keep `build_friendly_uboot` enabled (default) to produce the Yuzhii FIP and
    BL2 together with the firmware. Disable it to build only the chasey-dev
    firmware.
-5. Wait for the run to finish, or use the firmware Release created at the end.
+5. Leave `plugins` empty for the pure firmware, or enter comma-separated
+   optional module IDs such as `ttyd,diskman,aurora`. See the
+   [plugin module guide](plugins/README.md) for the full catalog.
+6. Wait for the run to finish, or use the firmware Release created at the end.
 
-Only two external sources are used:
+With the default empty `plugins` value, only two external sources are used:
 
 - `chasey-dev/immortalwrt-mt798x-rebase` at the pinned firmware commit above
 - `Yuzhii0718/bl-mt798x-dhcpd` at the submodule commit above
 
-The workflow does not use `diy-part1.sh`/`diy-part2.sh`, does not clone extra
-third-party plugins, and does not modify the chasey-dev source tree. It only
-copies the selected device `.config` and runs `make defconfig`/`make`.
+It copies the device `.config`, applies only the package options for selected
+modules, and runs `make defconfig`/`make`. It does not use monolithic
+`diy-part` scripts or patch the chasey-dev source tree. Selecting a
+third-party module explicitly fetches only that module's pinned source into
+the throwaway build tree.
 
 ## Output bundle
 
@@ -99,7 +108,10 @@ The flat bundle contains:
   `bl2-mt798x_*.img` from `Yuzhii0718/bl-mt798x-dhcpd` (SP2, default variant,
   bootstrap failsafe theme)
 - `build-info.txt`: both source repositories and commits, device, U-Boot
-  settings, build time, workflow run and release tag
+  settings, optional plugin IDs/source count, build time, workflow run and
+  release tag
+- `plugins-manifest.json`: selected module IDs, requested package/config
+  overrides, and every included third-party source URL plus full commit SHA
 - `firmware.config`: the exact config after `make defconfig`
 - `firmware-profiles.json` and `firmware-upstream-sha256sums` when produced by
   the upstream build
@@ -124,6 +136,8 @@ MaskROM recovery available.
   `devices/*/device.env`, then re-check the configs and artifact names.
 - Friendly U-Boot: update the submodule to the new commit and update the commit
   recorded here; keep the gitlink and the documentation in sync.
+- Plugin modules: update only that module's `module.json`; third-party sources
+  are pinned to full commit SHAs and fetched at build time.
 - Wi-Fi packages in the chasey-dev tree are MediaTek proprietary code. Use
   them in this personal fork only within the permissions you have; see the
   upstream licensing terms.

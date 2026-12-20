@@ -1,0 +1,175 @@
+"""Unit tests for the dependency-free plugin planning layer."""
+
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from tools.plugin_builder.catalog import ModuleCatalog
+from tools.plugin_builder.config import assignments, missing, render
+from tools.plugin_builder.model import PluginError, Source
+from tools.plugin_builder.report import manifest
+from tools.plugin_builder.resolver import parse_selection, resolve
+
+
+def _definition(module_id: str, **overrides) -> dict:
+    value = {
+        "schema": 1,
+        "id": module_id,
+        "title": module_id.title(),
+        "description": "test module",
+        "requires": [],
+        "conflicts": [],
+        "packages": [f"package-{module_id}"],
+        "config": [],
+        "sources": [],
+    }
+    value.update(overrides)
+    return value
+
+
+def _catalog(*definitions: dict) -> ModuleCatalog:
+    with tempfile.TemporaryDirectory() as temporary:
+        root = Path(temporary)
+        for definition in definitions:
+            module_dir = root / definition["id"]
+            module_dir.mkdir()
+            (module_dir / "module.json").write_text(json.dumps(definition))
+        return ModuleCatalog.from_directory(root)
+
+
+class SelectionTests(unittest.TestCase):
+    def test_empty_selection_is_pure(self) -> None:
+        plan = resolve("", _catalog(_definition("docker")))
+        self.assertEqual(plan.ids, ())
+        self.assertEqual(assignments(plan), {})
+        self.assertEqual(manifest(plan)["sources"], [])
+
+    def test_selection_accepts_commas_whitespace_case_and_duplicates(self) -> None:
+        self.assertEqual(parse_selection(" Ttyd, docker  ttyd "), ("ttyd", "docker"))
+
+    def test_invalid_or_unknown_id_is_rejected(self) -> None:
+        catalog = _catalog(_definition("docker"))
+        with self.assertRaisesRegex(PluginError, "Invalid module id"):
+            resolve("../docker", catalog)
+        with self.assertRaisesRegex(PluginError, "Unknown module"):
+            resolve("missing", catalog)
+
+    def test_dependencies_are_closed_and_sorted(self) -> None:
+        catalog = _catalog(
+            _definition("base"),
+            _definition("middle", requires=["base"]),
+            _definition("top", requires=["middle"]),
+        )
+        plan = resolve("top", catalog)
+        self.assertEqual(plan.requested, ("top",))
+        self.assertEqual(plan.ids, ("base", "middle", "top"))
+
+    def test_dependency_cycle_is_rejected(self) -> None:
+        catalog = _catalog(
+            _definition("a", requires=["b"]),
+            _definition("b", requires=["a"]),
+        )
+        with self.assertRaisesRegex(PluginError, "Dependency cycle"):
+            resolve("a", catalog)
+
+    def test_conflicts_are_rejected_in_both_directions(self) -> None:
+        catalog = _catalog(
+            _definition("left", conflicts=["right"]),
+            _definition("right"),
+        )
+        with self.assertRaisesRegex(PluginError, "conflicts"):
+            resolve("right,left", catalog)
+
+    def test_source_names_and_destinations_must_be_unique(self) -> None:
+        first = {
+            "name": "repo",
+            "url": "https://github.com/example/repo.git",
+            "commit": "1" * 40,
+            "dest": "package/custom/repo",
+        }
+        second = dict(first, name="repo2", dest="package/custom/repo")
+        catalog = _catalog(
+            _definition("a", sources=[first]),
+            _definition("b", sources=[second]),
+        )
+        with self.assertRaisesRegex(PluginError, "same destination"):
+            resolve("a,b", catalog)
+
+
+class CatalogTests(unittest.TestCase):
+    def test_catalog_rejects_unsafe_source_destination(self) -> None:
+        source = {
+            "name": "repo",
+            "url": "https://github.com/example/repo.git",
+            "commit": "1" * 40,
+            "dest": "package/custom/../outside",
+        }
+        with self.assertRaisesRegex(PluginError, "normalized relative"):
+            _catalog(_definition("unsafe", sources=[source]))
+
+    def test_catalog_rejects_unknown_fields(self) -> None:
+        with self.assertRaisesRegex(PluginError, "unknown fields"):
+            _catalog(_definition("a", unexpected=True))
+
+
+class ConfigTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.catalog = _catalog(
+            _definition("a", packages=["luci-app-a"], config=["CONFIG_PACKAGE_a_INCLUDE_X=y"]),
+            _definition("b", packages=["luci-app-b"]),
+        )
+
+    def test_render_empty_plan_is_byte_for_byte_unchanged(self) -> None:
+        base = "# baseline\nCONFIG_PACKAGE_luci-app-a=y\n"
+        plan = resolve("", self.catalog)
+        self.assertEqual(render(base, assignments(plan), plan.ids), base)
+
+    def test_render_removes_stale_values_and_is_idempotent(self) -> None:
+        base = (
+            "CONFIG_TARGET_FOO=y\n"
+            "# CONFIG_PACKAGE_luci-app-a is not set\n"
+            "CONFIG_PACKAGE_a_INCLUDE_X=y\n"
+            "CONFIG_TARGET_BAR=y\n"
+        )
+        plan = resolve("a,b", self.catalog)
+        once = render(base, assignments(plan), plan.ids)
+        twice = render(once, assignments(plan), plan.ids)
+        self.assertIn("CONFIG_TARGET_BAR=y", once)
+        self.assertNotIn("CONFIG_PACKAGE_a_INCLUDE_X=y\nCONFIG_TARGET_BAR", twice)
+        self.assertEqual(once.count("CONFIG_PACKAGE_luci-app-a=y"), 1)
+        self.assertEqual(twice.count("CONFIG_PACKAGE_luci-app-a=y"), 1)
+        self.assertEqual(twice.count("# --- wrt_action optional plugin modules: begin ---"), 1)
+        self.assertEqual(missing(once, assignments(plan)), [])
+
+    def test_missing_reports_an_option_that_defconfig_dropped(self) -> None:
+        plan = resolve("a", self.catalog)
+        self.assertEqual(
+            missing("CONFIG_PACKAGE_luci-app-a=y\n", assignments(plan)),
+            ["CONFIG_PACKAGE_a_INCLUDE_X=y"],
+        )
+
+    def test_manifest_records_module_packages_and_source_ownership(self) -> None:
+        source = Source(
+            name="repo",
+            url="https://github.com/example/repo.git",
+            commit="1" * 40,
+            destination="package/custom/repo",
+        )
+        catalog = _catalog(_definition("with-source", sources=[{
+            "name": source.name,
+            "url": source.url,
+            "commit": source.commit,
+            "dest": source.destination,
+        }]))
+        data = manifest(resolve("with-source", catalog))
+        self.assertEqual(data["schema"], "wrt_action.plugin-plan/v1")
+        self.assertEqual(data["modules"][0]["id"], "with-source")
+        self.assertEqual(data["sources"][0]["modules"], ["with-source"])
+        self.assertEqual(data["sources"][0]["commit"], "1" * 40)
+
+
+if __name__ == "__main__":
+    unittest.main()
