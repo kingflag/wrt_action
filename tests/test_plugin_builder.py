@@ -11,7 +11,11 @@ from tools.plugin_builder.catalog import ModuleCatalog
 from tools.plugin_builder.config import assignments, missing, render
 from tools.plugin_builder.model import PluginError, Source
 from tools.plugin_builder.report import manifest
-from tools.plugin_builder.resolver import parse_selection, resolve
+from tools.plugin_builder.resolver import (
+    parse_selection,
+    parse_selection_document,
+    resolve,
+)
 
 
 def _definition(module_id: str, **overrides) -> dict:
@@ -41,11 +45,36 @@ def _catalog(*definitions: dict) -> ModuleCatalog:
 
 
 class SelectionTests(unittest.TestCase):
-    def test_empty_selection_is_pure(self) -> None:
-        plan = resolve("", _catalog(_definition("docker")))
+    def test_none_selection_is_pure(self) -> None:
+        plan = resolve("none", _catalog(_definition("docker")), ("docker",))
         self.assertEqual(plan.ids, ())
+        self.assertEqual(plan.mode, "none")
         self.assertEqual(assignments(plan), {})
         self.assertEqual(manifest(plan)["sources"], [])
+
+    def test_default_and_empty_use_device_modules(self) -> None:
+        catalog = _catalog(_definition("docker"), _definition("ttyd"))
+        for raw in ("default", "", " DEFAULT "):
+            with self.subTest(raw=raw):
+                plan = resolve(raw, catalog, ("ttyd", "docker"))
+                self.assertEqual(plan.mode, "default")
+                self.assertEqual(plan.ids, ("docker", "ttyd"))
+
+    def test_custom_selection_overrides_device_defaults(self) -> None:
+        catalog = _catalog(_definition("docker"), _definition("ttyd"))
+        plan = resolve("ttyd", catalog, ("docker",))
+        self.assertEqual(plan.mode, "custom")
+        self.assertEqual(plan.ids, ("ttyd",))
+
+    def test_reserved_alias_cannot_be_combined_with_ids(self) -> None:
+        catalog = _catalog(_definition("docker"))
+        for raw in ("none,docker", "default docker"):
+            with self.subTest(raw=raw), self.assertRaisesRegex(PluginError, "cannot be combined"):
+                resolve(raw, catalog)
+
+    def test_selection_document_ignores_comments_and_blank_lines(self) -> None:
+        document = "# default modules\n\nttyd, docker  # inline\naurora\n"
+        self.assertEqual(parse_selection_document(document), ("ttyd", "docker", "aurora"))
 
     def test_selection_accepts_commas_whitespace_case_and_duplicates(self) -> None:
         self.assertEqual(parse_selection(" Ttyd, docker  ttyd "), ("ttyd", "docker"))
@@ -100,6 +129,25 @@ class SelectionTests(unittest.TestCase):
 
 
 class CatalogTests(unittest.TestCase):
+    def test_both_device_defaults_contain_the_entire_catalog(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        catalog = ModuleCatalog.from_directory(root / "plugins" / "modules")
+        expected = set(catalog.ids)
+        for device in ("aigo-ags21", "clx-s20p"):
+            text = (root / "devices" / device / "plugins.txt").read_text()
+            selected = parse_selection_document(text)
+            self.assertEqual(set(selected), expected, device)
+            plan = resolve("default", catalog, selected)
+            self.assertEqual(plan.mode, "default")
+            self.assertEqual(set(plan.ids), expected, device)
+
+    def test_none_selection_remains_available_when_defaults_exist(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        catalog = ModuleCatalog.from_directory(root / "plugins" / "modules")
+        pure = resolve("none", catalog, catalog.ids)
+        self.assertEqual(pure.ids, ())
+        self.assertEqual(pure.mode, "none")
+
     def test_catalog_rejects_unsafe_source_destination(self) -> None:
         source = {
             "name": "repo",
@@ -166,6 +214,7 @@ class ConfigTests(unittest.TestCase):
         }]))
         data = manifest(resolve("with-source", catalog))
         self.assertEqual(data["schema"], "wrt_action.plugin-plan/v1")
+        self.assertEqual(data["selection_mode"], "custom")
         self.assertEqual(data["modules"][0]["id"], "with-source")
         self.assertEqual(data["sources"][0]["modules"], ["with-source"])
         self.assertEqual(data["sources"][0]["commit"], "1" * 40)

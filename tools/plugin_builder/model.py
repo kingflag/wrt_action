@@ -41,6 +41,7 @@ class Plan:
 
     requested: Tuple[str, ...]
     modules: Tuple[Module, ...]
+    mode: str = "custom"
 
     @property
     def ids(self) -> Tuple[str, ...]:

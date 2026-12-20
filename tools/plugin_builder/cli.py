@@ -12,7 +12,7 @@ from .catalog import ModuleCatalog
 from .config import assignments, missing, render
 from .model import PluginError, Source
 from .report import env_values, markdown_summary, write_manifest
-from .resolver import resolve
+from .resolver import parse_selection_document, resolve
 from .sources import install_sources
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -25,6 +25,11 @@ def _parser() -> argparse.ArgumentParser:
 
     plan = commands.add_parser("plan", help="validate selection and write a JSON plan")
     plan.add_argument("--selection", default="")
+    plan.add_argument(
+        "--default-selection",
+        type=Path,
+        help="per-device plugin list used by the 'default' selection",
+    )
     plan.add_argument("--modules-dir", type=Path, default=DEFAULT_MODULES)
     plan.add_argument("--output", type=Path, required=True)
     plan.add_argument("--github-env", type=Path)
@@ -78,7 +83,12 @@ def _append_github_env(path: Path, values: dict[str, str]) -> None:
 def _run(args: argparse.Namespace) -> None:
     if args.command == "plan":
         catalog = ModuleCatalog.from_directory(args.modules_dir)
-        plan = resolve(args.selection, catalog)
+        default_modules = ()
+        if args.default_selection:
+            default_modules = parse_selection_document(
+                args.default_selection.read_text(encoding="utf-8")
+            )
+        plan = resolve(args.selection, catalog, default_modules)
         write_manifest(plan, args.output)
         values = env_values(plan, args.output)
         if args.github_env:
@@ -87,7 +97,7 @@ def _run(args: argparse.Namespace) -> None:
             with args.summary.open("a", encoding="utf-8") as handle:
                 handle.write(markdown_summary(plan) + "\n")
         print(
-            f"Plugin modules: {values['PLUGIN_MODULES_LABEL']} "
+            f"Plugin modules ({plan.mode}): {values['PLUGIN_MODULES_LABEL']} "
             f"(sources: {values['PLUGIN_SOURCE_COUNT']})"
         )
         return

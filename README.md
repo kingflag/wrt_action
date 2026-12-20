@@ -42,13 +42,14 @@ The original projects retain their own copyrights and licenses. No official
 
 ```text
 .github/workflows/build.yml        Build firmware + optional friendly U-Boot
-plugins/modules/<id>/module.json   Opt-in, declarative plugin modules
+plugins/modules/<id>/module.json   Declarative plugin modules (defaults: devices/*/plugins.txt)
 plugins/README.md                  Module catalog and extension contract
 tools/plugin_builder/              Planner, config overlay, pinned-source installer
 tests/test_plugin_builder.py       Unit tests for the plugin builder
 devices/aigo-ags21/
   device.env                       Device and build settings
   firmware.config                  chasey-dev 25.12 .config for AGS21
+  plugins.txt                      Default plugin module list (all modules)
   required-config.txt              Config symbols verified after make defconfig
   required-artifacts.txt           Firmware files required in the bundle
   README.md                        Hardware and installation notes
@@ -66,21 +67,22 @@ README.md
 4. Keep `build_friendly_uboot` enabled (default) to produce the Yuzhii FIP and
    BL2 together with the firmware. Disable it to build only the chasey-dev
    firmware.
-5. Leave `plugins` empty for the pure firmware, or enter comma-separated
-   optional module IDs such as `ttyd,diskman,aurora`. See the
-   [plugin module guide](plugins/README.md) for the full catalog.
+5. `plugins` defaults to `default`, which uses the device's `plugins.txt`
+   (currently all 19 modules). Enter `none` for the pure firmware, or enter
+   comma-separated IDs such as `ttyd,diskman` to override the selection. See
+   the [plugin module guide](plugins/README.md) for the full catalog.
 6. Wait for the run to finish, or use the firmware Release created at the end.
 
-With the default empty `plugins` value, only two external sources are used:
+With `plugins: none`, only two external sources are used:
 
 - `chasey-dev/immortalwrt-mt798x-rebase` at the pinned firmware commit above
 - `Yuzhii0718/bl-mt798x-dhcpd` at the submodule commit above
 
-It copies the device `.config`, applies only the package options for selected
+The default build adds all modules listed in the device's `plugins.txt` and
+fetches their pinned third-party sources into the throwaway build tree. It
+copies the device `.config`, applies only the package options for selected
 modules, and runs `make defconfig`/`make`. It does not use monolithic
-`diy-part` scripts or patch the chasey-dev source tree. Selecting a
-third-party module explicitly fetches only that module's pinned source into
-the throwaway build tree.
+`diy-part` scripts or patch the chasey-dev source tree.
 
 ## Output bundle
 
@@ -112,6 +114,7 @@ The flat bundle contains:
   release tag
 - `plugins-manifest.json`: selected module IDs, requested package/config
   overrides, and every included third-party source URL plus full commit SHA
+- `device-plugin-defaults.txt`: the device's default module list
 - `firmware.config`: the exact config after `make defconfig`
 - `firmware-profiles.json` and `firmware-upstream-sha256sums` when produced by
   the upstream build

@@ -4,7 +4,7 @@
   "title": "PassWall",
   "description": "PassWall proxy panel with the Xray core from the chasey-dev ImmortalWrt 25.12 feeds.",
   "requires": [],
-  "conflicts": ["openclash"],
+  "conflicts": [],
   "packages": ["luci-app-passwall"],
   "config": ["CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Xray=y"],
   "sources": []

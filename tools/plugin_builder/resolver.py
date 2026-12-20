@@ -76,11 +76,42 @@ def _check_source_collisions(modules: Sequence[Module]) -> None:
             raise PluginError(f"Source name {name!r} is defined more than once")
 
 
-def resolve(raw_selection: str | None, catalog: ModuleCatalog) -> Plan:
-    """Resolve a user selection into a deterministic, closed module plan."""
+def parse_selection_document(text: str) -> tuple[str, ...]:
+    """Read a per-device selection file (one or more IDs per line, # comments)."""
 
-    requested = parse_selection(raw_selection)
-    modules = tuple(catalog.get(module_id) for module_id in _closure(catalog, requested))
+    values: List[str] = []
+    for line in text.splitlines():
+        values.extend(line.split("#", 1)[0].split(","))
+    return parse_selection(" ".join(values))
+
+
+def resolve(
+    raw_selection: str | None,
+    catalog: ModuleCatalog,
+    default_modules: Sequence[str] = (),
+) -> Plan:
+    """Resolve a selection, with ``default``/empty using the device profile.
+
+    ``none`` selects an empty module set explicitly for a pure build. Other
+    values are explicit comma/whitespace-separated module IDs.
+    """
+
+    tokens = parse_selection(raw_selection)
+    if not tokens or tokens == ("default",):
+        mode = "default"
+        requested = tuple(default_modules)
+    elif tokens == ("none",):
+        mode = "none"
+        requested = ()
+    elif set(tokens) & {"default", "none"}:
+        raise PluginError("'default' and 'none' cannot be combined with module IDs")
+    else:
+        mode = "custom"
+        requested = tokens
+
+    modules = tuple(
+        catalog.get(module_id) for module_id in _closure(catalog, requested)
+    )
     _check_conflicts(modules)
     _check_source_collisions(modules)
-    return Plan(requested=requested, modules=modules)
+    return Plan(requested=requested, modules=modules, mode=mode)

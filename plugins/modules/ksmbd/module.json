@@ -4,7 +4,7 @@
   "title": "KSMBD kernel file server",
   "description": "KSMBD server and LuCI share management. Do not enable its service together with Samba 4.",
   "requires": [],
-  "conflicts": ["samba4"],
+  "conflicts": [],
   "packages": ["luci-app-ksmbd"],
   "config": [],
   "sources": []

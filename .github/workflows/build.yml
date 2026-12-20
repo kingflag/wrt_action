@@ -19,9 +19,9 @@ on:
         default: true
         type: boolean
       plugins:
-        description: Optional plugin IDs, comma-separated (e.g. ttyd,aurora,lucky). Empty keeps the pure firmware.
+        description: "'default' uses devices/<device>/plugins.txt (all modules); 'none' is pure; or enter comma-separated IDs."
         required: false
-        default: ""
+        default: default
         type: string
 
 permissions:
@@ -59,7 +59,7 @@ jobs:
           fi
 
           profile="devices/${DEVICE}"
-          for file in device.env firmware.config required-config.txt required-artifacts.txt README.md; do
+          for file in device.env firmware.config required-config.txt required-artifacts.txt plugins.txt README.md; do
             if [[ ! -f "$profile/$file" ]]; then
               echo "::error title=Incomplete device profile::Missing ${profile}/${file}"
               exit 1
@@ -164,6 +164,7 @@ jobs:
           python3 -m tools.plugin_builder.cli plan \
             --selection "$PLUGIN_SELECTION" \
             --modules-dir "$GITHUB_WORKSPACE/plugins/modules" \
+            --default-selection "$DEVICE_DIR/plugins.txt" \
             --output "$RUNNER_TEMP/plugin-plan.json" \
             --github-env "$GITHUB_ENV" \
             --summary "$GITHUB_STEP_SUMMARY"
@@ -340,6 +341,7 @@ jobs:
           cp .config dist/firmware.config
           cp "$DEVICE_DIR/README.md" dist/DEVICE_README.md
           cp "$DEVICE_DIR/device.env" dist/device.env
+          cp "$DEVICE_DIR/plugins.txt" dist/device-plugin-defaults.txt
           PYTHONPATH="$GITHUB_WORKSPACE" python3 -m tools.plugin_builder.cli export-report \
             --plan "$PLUGIN_PLAN" \
             --output dist/plugins-manifest.json
@@ -369,6 +371,7 @@ jobs:
           firmware_branch=${FIRMWARE_BRANCH}
           firmware_source_commit=${FIRMWARE_SOURCE_SHA}
           firmware_config=${FIRMWARE_CONFIG}
+          plugin_selection_mode=${PLUGIN_SELECTION_MODE}
           plugin_modules=${PLUGIN_MODULES_LABEL}
           plugin_source_count=${PLUGIN_SOURCE_COUNT}
           plugin_manifest=plugins-manifest.json
@@ -419,6 +422,7 @@ jobs:
 
           Device: ${DEVICE_NAME} (${DEVICE})
           Friendly U-Boot included: ${BUILD_FRIENDLY_UBOOT}
+          Plugin selection mode: ${PLUGIN_SELECTION_MODE}
           Optional plugin modules: ${PLUGIN_MODULES_LABEL}
           Firmware packages include MediaTek Wi-Fi from the chasey-dev downstream source.
           This is a personal-fork build, not an official ImmortalWrt release.

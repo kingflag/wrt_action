@@ -34,6 +34,7 @@ def manifest(plan: Plan) -> dict:
         )
     return {
         "schema": SCHEMA,
+        "selection_mode": plan.mode,
         "requested": list(plan.requested),
         "modules": [
             {
@@ -61,9 +62,14 @@ def write_manifest(plan: Plan, output: Path) -> None:
 
 def markdown_summary(plan: Plan) -> str:
     if not plan.modules:
-        return "### Optional plugin modules\n\n- Selection: **none** (pure firmware)\n"
+        return (
+            "### Optional plugin modules\n\n"
+            f"- Selection mode: **{plan.mode}** (no optional modules; pure firmware)\n"
+        )
     lines = [
         "### Optional plugin modules",
+        "",
+        f"- Selection mode: **{plan.mode}**",
         "",
         "| Module | Title | Packages | Sources |",
         "| --- | --- | ---: | ---: |",
@@ -83,6 +89,7 @@ def env_values(plan: Plan, plan_path: Path) -> Dict[str, str]:
     ids = ",".join(plan.ids)
     return {
         "PLUGIN_PLAN": str(plan_path),
+        "PLUGIN_SELECTION_MODE": plan.mode,
         "PLUGIN_MODULE_IDS": ids,
         "PLUGIN_MODULE_COUNT": str(len(plan.modules)),
         "PLUGIN_MODULES_LABEL": ", ".join(plan.ids) if ids else "none",

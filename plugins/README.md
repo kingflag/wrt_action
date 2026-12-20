@@ -1,23 +1,30 @@
 # Optional plugin modules
 
-Plugins are opt-in. The default `plugins` input is empty, so the normal build
-uses only the device config plus the pinned Yuzhii U-Boot source. Selecting a
-module adds its package options to the generated firmware image. Selecting a
-third-party module also fetches only its declared source repository at a
-pinned full commit.
+Each device has its own default module list in `devices/<device>/plugins.txt`.
+Both lists currently contain all 19 modules. The workflow's `plugins` input
+defaults to `default`, which reads that file; `none` produces the pure
+firmware. Selecting a third-party module fetches its declared source
+repository at a pinned full commit.
 
 ## How to use it
 
-In **Actions → Build Firmware → Run workflow**, fill `plugins` with one or more
-comma- or whitespace-separated IDs:
+In **Actions → Build Firmware → Run workflow**, the `plugins` input accepts:
+
+| Value | Result |
+| --- | --- |
+| `default` (or empty) | Use all IDs from `devices/<device>/plugins.txt` |
+| `none` | Pure firmware; no optional module, no plugin source fetch |
+| `ttyd,diskman,aurora` | Use exactly these modules instead of the default list |
+
+Explicit selections accept comma- or whitespace-separated IDs:
 
 ```text
 ttyd,diskman,aurora,lucky
 ```
 
-Leave it empty for the pure firmware. There is no wildcard: every selected ID
-must be listed in the catalog below. Unknown IDs, dependency cycles and
-declared conflicts fail immediately in the cheap planning step.
+There is no wildcard: every selected ID must be listed in the catalog below.
+Unknown IDs, dependency cycles and declared conflicts fail immediately in the
+cheap planning step.
 
 Examples:
 
@@ -26,10 +33,15 @@ openclash,docker,diskman,smartdns,ddns,wireguard,taskplan
 samba4,cifs-mount,openlist2,lucky,aurora
 ```
 
-`openclash` and `passwall` conflict with each other. `samba4` and `ksmbd`
-conflict with each other; choose the userspace or kernel SMB server. Several
-optional modules increase image size and build time substantially; a module
-is never enabled unless named in the input.
+The default full build compiles both proxy panels (`openclash` and `passwall`)
+and both SMB servers (`samba4` and `ksmbd`). They are not declared as hard
+build conflicts, but enable only one service from each pair at runtime. The
+generic `conflicts` mechanism remains available for future modules that
+cannot even be built together.
+
+The default build is large: Docker, both proxy stacks and Go/Rust components
+substantially increase image size, download volume and compile time. Use
+`plugins: none` when a small pure image is needed.
 
 ## Module catalog
 
@@ -156,4 +168,15 @@ Run the local checks from the repository root:
 ```text
 python3 -m unittest discover -s tests -v
 python3 -m tools.plugin_builder.cli plan --selection ttyd,aurora --output /tmp/plan.json
+```
+
+Because both devices default to the full catalog, also add the new `id` to
+`devices/aigo-ags21/plugins.txt` and `devices/clx-s20p/plugins.txt` if it
+should be part of the default build. The unit tests check that both device
+lists match the catalog. To verify the default plan explicitly:
+
+```text
+python3 -m tools.plugin_builder.cli plan --selection default \
+  --default-selection devices/aigo-ags21/plugins.txt --output /tmp/full-plan.json
+python3 -m tools.plugin_builder.cli plan --selection none --output /tmp/pure-plan.json
 ```
