@@ -318,7 +318,7 @@ jobs:
           fi
 
           build_time="$(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M:%S %Z')"
-          release_tag="${DEVICE}-chasey-25.12-$(TZ=Asia/Shanghai date '+%Y%m%d-%H%M')-r${GITHUB_RUN_NUMBER}"
+          release_tag="${DEVICE}-${FIRMWARE_BRANCH}-$(TZ=Asia/Shanghai date '+%Y%m%d-%H%M')-r${GITHUB_RUN_NUMBER}"
           artifact_name="wrt_action-${DEVICE}-${GITHUB_RUN_NUMBER}"
           {
             echo "BUILD_TIME_SHANGHAI=$build_time"

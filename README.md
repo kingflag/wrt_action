@@ -75,8 +75,17 @@ copies the selected device `.config` and runs `make defconfig`/`make`.
 
 ## Output bundle
 
-The artifact is named `wrt_action-<device>-<run_number>` and the release tag is
-`<device>-chasey-25.12-<YYYYMMDD-HHMM>-r<run_number>`.
+The artifact is named `wrt_action-<device>-<run_number>`. Release tags use
+`<brand>-<model>-<version>-<YYYYMMDD-HHMM>-r<run_number>`, where the router id
+provides `<brand>-<model>` (for example `aigo-ags21`), `<version>` is the
+firmware branch (`25.12`), and the final field is the GitHub run number.
+
+Examples:
+
+```text
+aigo-ags21-25.12-20261220-0126-r5
+clx-s20p-25.12-20261220-0126-r6
+```
 
 The flat bundle contains:
 
