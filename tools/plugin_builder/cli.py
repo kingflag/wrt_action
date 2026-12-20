@@ -10,9 +10,10 @@ from typing import Iterable, Sequence
 
 from .catalog import ModuleCatalog
 from .config import assignments, missing, render
+from .documents import parse_default_document
 from .model import PluginError, Source
 from .report import env_values, markdown_summary, write_manifest
-from .resolver import parse_selection_document, resolve
+from .resolver import resolve
 from .sources import install_sources
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -85,7 +86,7 @@ def _run(args: argparse.Namespace) -> None:
         catalog = ModuleCatalog.from_directory(args.modules_dir)
         default_modules = ()
         if args.default_selection:
-            default_modules = parse_selection_document(
+            default_modules = parse_default_document(
                 args.default_selection.read_text(encoding="utf-8")
             )
         plan = resolve(args.selection, catalog, default_modules)

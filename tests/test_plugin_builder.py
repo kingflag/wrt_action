@@ -9,13 +9,10 @@ from pathlib import Path
 
 from tools.plugin_builder.catalog import ModuleCatalog
 from tools.plugin_builder.config import assignments, missing, render
+from tools.plugin_builder.documents import parse_default_document
 from tools.plugin_builder.model import PluginError, Source
 from tools.plugin_builder.report import manifest
-from tools.plugin_builder.resolver import (
-    parse_selection,
-    parse_selection_document,
-    resolve,
-)
+from tools.plugin_builder.resolver import parse_selection, resolve
 
 
 def _definition(module_id: str, **overrides) -> dict:
@@ -72,9 +69,21 @@ class SelectionTests(unittest.TestCase):
             with self.subTest(raw=raw), self.assertRaisesRegex(PluginError, "cannot be combined"):
                 resolve(raw, catalog)
 
-    def test_selection_document_ignores_comments_and_blank_lines(self) -> None:
-        document = "# default modules\n\nttyd, docker  # inline\naurora\n"
-        self.assertEqual(parse_selection_document(document), ("ttyd", "docker", "aurora"))
+    def test_yaml_default_document_ignores_comments_and_orders_items(self) -> None:
+        document = "# default modules\nschema: 1\nmodules:\n  - ttyd\n  - docker\n  - ttyd\n"
+        self.assertEqual(parse_default_document(document), ("ttyd", "docker"))
+
+    def test_yaml_default_document_rejects_bad_shapes(self) -> None:
+        for document in (
+            "modules: [ttyd]",  # missing schema
+            "schema: 2\nmodules: [ttyd]",
+            "schema: 1\nmodules: ttyd",
+            "schema: 1\nmodules: [1]",
+            "schema: 1\nmodules: [ttyd]\nextra: true",
+            "schema: 1\nmodules: [\n",
+        ):
+            with self.subTest(document=document), self.assertRaises(PluginError):
+                parse_default_document(document)
 
     def test_selection_accepts_commas_whitespace_case_and_duplicates(self) -> None:
         self.assertEqual(parse_selection(" Ttyd, docker  ttyd "), ("ttyd", "docker"))
@@ -134,8 +143,8 @@ class CatalogTests(unittest.TestCase):
         catalog = ModuleCatalog.from_directory(root / "plugins" / "modules")
         expected = set(catalog.ids)
         for device in ("aigo-ags21", "clx-s20p"):
-            text = (root / "devices" / device / "plugins.txt").read_text()
-            selected = parse_selection_document(text)
+            text = (root / "devices" / device / "plugins.yml").read_text()
+            selected = parse_default_document(text)
             self.assertEqual(set(selected), expected, device)
             plan = resolve("default", catalog, selected)
             self.assertEqual(plan.mode, "default")

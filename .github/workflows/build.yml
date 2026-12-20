@@ -19,7 +19,7 @@ on:
         default: true
         type: boolean
       plugins:
-        description: "'default' uses devices/<device>/plugins.txt (all modules); 'none' is pure; or enter comma-separated IDs."
+        description: "'default' uses devices/<device>/plugins.yml (all modules); 'none' is pure; or enter comma-separated IDs."
         required: false
         default: default
         type: string
@@ -59,7 +59,7 @@ jobs:
           fi
 
           profile="devices/${DEVICE}"
-          for file in device.env firmware.config required-config.txt required-artifacts.txt plugins.txt README.md; do
+          for file in device.env firmware.config required-config.txt required-artifacts.txt plugins.yml README.md; do
             if [[ ! -f "$profile/$file" ]]; then
               echo "::error title=Incomplete device profile::Missing ${profile}/${file}"
               exit 1
@@ -155,20 +155,6 @@ jobs:
             echo "- U-Boot board: \`${UBOOT_BOARD}\` / \`${UBOOT_SOC}\` / \`${UBOOT_VERSION}\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Test plugin builder
-        run: python3 -m unittest discover -s tests -v
-
-      - name: Plan optional plugin modules
-        run: |
-          set -euo pipefail
-          python3 -m tools.plugin_builder.cli plan \
-            --selection "$PLUGIN_SELECTION" \
-            --modules-dir "$GITHUB_WORKSPACE/plugins/modules" \
-            --default-selection "$DEVICE_DIR/plugins.txt" \
-            --output "$RUNNER_TEMP/plugin-plan.json" \
-            --github-env "$GITHUB_ENV" \
-            --summary "$GITHUB_STEP_SUMMARY"
-
       - name: Check runner resources
         run: |
           df -hT
@@ -199,7 +185,8 @@ jobs:
           # upgrade, so install the tiny U-Boot toolchain again afterwards.
           sudo apt-get -qq update
           sudo apt-get -qq install -y --no-install-recommends \
-            gcc-aarch64-linux-gnu device-tree-compiler qemu-user-static rename
+            gcc-aarch64-linux-gnu device-tree-compiler python3-yaml \
+            qemu-user-static rename
           command -v aarch64-linux-gnu-gcc
           aarch64-linux-gnu-gcc --version | head -n 1
           command -v npm
@@ -208,6 +195,20 @@ jobs:
           sudo timedatectl set-timezone "$TZ" || true
           df -hT
           free -h
+
+      - name: Test plugin builder
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Plan optional plugin modules
+        run: |
+          set -euo pipefail
+          python3 -m tools.plugin_builder.cli plan \
+            --selection "$PLUGIN_SELECTION" \
+            --modules-dir "$GITHUB_WORKSPACE/plugins/modules" \
+            --default-selection "$DEVICE_DIR/plugins.yml" \
+            --output "$RUNNER_TEMP/plugin-plan.json" \
+            --github-env "$GITHUB_ENV" \
+            --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Build Yuzhii bl-mt798x-dhcpd U-Boot
         if: ${{ inputs.build_friendly_uboot }}
@@ -341,7 +342,7 @@ jobs:
           cp .config dist/firmware.config
           cp "$DEVICE_DIR/README.md" dist/DEVICE_README.md
           cp "$DEVICE_DIR/device.env" dist/device.env
-          cp "$DEVICE_DIR/plugins.txt" dist/device-plugin-defaults.txt
+          cp "$DEVICE_DIR/plugins.yml" dist/device-plugin-defaults.yml
           PYTHONPATH="$GITHUB_WORKSPACE" python3 -m tools.plugin_builder.cli export-report \
             --plan "$PLUGIN_PLAN" \
             --output dist/plugins-manifest.json

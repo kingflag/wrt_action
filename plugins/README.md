@@ -1,10 +1,19 @@
 # Optional plugin modules
 
-Each device has its own default module list in `devices/<device>/plugins.txt`.
+Each device has its own default module list in `devices/<device>/plugins.yml`.
 Both lists currently contain all 19 modules. The workflow's `plugins` input
 defaults to `default`, which reads that file; `none` produces the pure
 firmware. Selecting a third-party module fetches its declared source
 repository at a pinned full commit.
+
+A device default file is a small YAML document (`schema: 1`, `modules:` list):
+
+```yaml
+schema: 1
+modules:
+  - aurora
+  - ttyd
+```
 
 ## How to use it
 
@@ -12,7 +21,7 @@ In **Actions → Build Firmware → Run workflow**, the `plugins` input accepts:
 
 | Value | Result |
 | --- | --- |
-| `default` (or empty) | Use all IDs from `devices/<device>/plugins.txt` |
+| `default` (or empty) | Use all IDs from `devices/<device>/plugins.yml` |
 | `none` | Pure firmware; no optional module, no plugin source fetch |
 | `ttyd,diskman,aurora` | Use exactly these modules instead of the default list |
 
@@ -171,12 +180,12 @@ python3 -m tools.plugin_builder.cli plan --selection ttyd,aurora --output /tmp/p
 ```
 
 Because both devices default to the full catalog, also add the new `id` to
-`devices/aigo-ags21/plugins.txt` and `devices/clx-s20p/plugins.txt` if it
+`devices/aigo-ags21/plugins.yml` and `devices/clx-s20p/plugins.yml` if it
 should be part of the default build. The unit tests check that both device
 lists match the catalog. To verify the default plan explicitly:
 
 ```text
 python3 -m tools.plugin_builder.cli plan --selection default \
-  --default-selection devices/aigo-ags21/plugins.txt --output /tmp/full-plan.json
+  --default-selection devices/aigo-ags21/plugins.yml --output /tmp/full-plan.json
 python3 -m tools.plugin_builder.cli plan --selection none --output /tmp/pure-plan.json
 ```

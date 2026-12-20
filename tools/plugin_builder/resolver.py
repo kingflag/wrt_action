@@ -76,15 +76,6 @@ def _check_source_collisions(modules: Sequence[Module]) -> None:
             raise PluginError(f"Source name {name!r} is defined more than once")
 
 
-def parse_selection_document(text: str) -> tuple[str, ...]:
-    """Read a per-device selection file (one or more IDs per line, # comments)."""
-
-    values: List[str] = []
-    for line in text.splitlines():
-        values.extend(line.split("#", 1)[0].split(","))
-    return parse_selection(" ".join(values))
-
-
 def resolve(
     raw_selection: str | None,
     catalog: ModuleCatalog,
