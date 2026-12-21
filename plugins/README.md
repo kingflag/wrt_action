@@ -1,10 +1,12 @@
 # Optional plugin modules
 
-Each device has its own default module list in `devices/<device>/plugins.yml`.
-Both lists currently contain all 19 modules. The workflow's `plugins` input
-defaults to `default`, which reads that file; `none` produces the pure
-firmware. Selecting a third-party module fetches its declared source
-repository at a pinned full commit.
+Each device + firmware variant has its own default module list in
+`devices/<device>/variants/<variant>/plugins.yml`. All four current lists
+(`chasey-25.12` and `padavanonly-24.10` for both devices) contain all 19
+modules. The workflow's `plugins` input defaults to `default`, which reads the
+selected variant's file; `none` produces firmware with no optional modules.
+Selecting a third-party module fetches its declared source repository at a
+pinned full commit.
 
 A device default file is a small YAML document (`schema: 1`, `modules:` list):
 
@@ -21,7 +23,7 @@ In **Actions → Build Firmware → Run workflow**, the `plugins` input accepts:
 
 | Value | Result |
 | --- | --- |
-| `default` (or empty) | Use all IDs from `devices/<device>/plugins.yml` |
+| `default` (or empty) | Use all IDs from `devices/<device>/variants/<variant>/plugins.yml` |
 | `none` | Pure firmware; no optional module, no plugin source fetch |
 | `ttyd,diskman,aurora` | Use exactly these modules instead of the default list |
 
@@ -54,23 +56,23 @@ substantially increase image size, download volume and compile time. Use
 
 ## Module catalog
 
-The first group uses packages already present in the pinned chasey-dev 25.12
-feeds. The second group adds third-party repositories whose commits are pinned
-in the module manifest.
+The first group uses packages present in the base feeds of both firmware
+variants (chasey-dev 25.12 and padavanonly 24.10). The second group adds
+third-party repositories whose commits are pinned in the module manifest.
 
 | Module ID | What it adds | Top-level package(s) | Source |
 | --- | --- | --- | --- |
-| `openclash` | OpenClash proxy panel | `luci-app-openclash` | 25.12 feeds |
-| `passwall` | PassWall proxy panel and Xray core | `luci-app-passwall` | 25.12 feeds |
-| `docker` | Docker Engine + LuCI Docker Man | `luci-app-dockerman` | 25.12 feeds |
-| `ttyd` | Web terminal | `luci-app-ttyd` | 25.12 feeds |
-| `diskman` | Disk and filesystem manager | `luci-app-diskman` | 25.12 feeds |
-| `samba4` | Samba 4 server and LuCI | `luci-app-samba4` | 25.12 feeds |
-| `ksmbd` | KSMBD server and LuCI | `luci-app-ksmbd` | 25.12 feeds |
-| `cifs-mount` | SMB/CIFS client mounts | `luci-app-cifs-mount` | 25.12 feeds |
-| `smartdns` | SmartDNS server and LuCI | `luci-app-smartdns` | 25.12 feeds |
-| `ddns` | Dynamic DNS scripts and LuCI | `luci-app-ddns` | 25.12 feeds |
-| `wireguard` | WireGuard protocol, tools and kernel module | `luci-proto-wireguard` | 25.12 feeds |
+| `openclash` | OpenClash proxy panel | `luci-app-openclash` | ImmortalWrt feeds |
+| `passwall` | PassWall proxy panel and Xray core | `luci-app-passwall` | ImmortalWrt feeds |
+| `docker` | Docker Engine + LuCI Docker Man | `luci-app-dockerman` | ImmortalWrt feeds |
+| `ttyd` | Web terminal | `luci-app-ttyd` | ImmortalWrt feeds |
+| `diskman` | Disk and filesystem manager | `luci-app-diskman` | ImmortalWrt feeds |
+| `samba4` | Samba 4 server and LuCI | `luci-app-samba4` | ImmortalWrt feeds |
+| `ksmbd` | KSMBD server and LuCI | `luci-app-ksmbd` | ImmortalWrt feeds |
+| `cifs-mount` | SMB/CIFS client mounts | `luci-app-cifs-mount` | ImmortalWrt feeds |
+| `smartdns` | SmartDNS server and LuCI | `luci-app-smartdns` | ImmortalWrt feeds |
+| `ddns` | Dynamic DNS scripts and LuCI | `luci-app-ddns` | ImmortalWrt feeds |
+| `wireguard` | WireGuard protocol, tools and kernel module | `luci-proto-wireguard` | ImmortalWrt feeds |
 | `aurora` | Aurora theme + configuration UI | `luci-theme-aurora`, `luci-app-aurora-config` | `eamonxg/*` |
 | `lucky` | Lucky panel + helper binary | `luci-app-lucky` | `gdy666/luci-app-lucky` |
 | `openlist2` | OpenList2 panel and service | `luci-app-openlist2` | `sbwml/luci-app-openlist2` |
@@ -179,13 +181,14 @@ python3 -m unittest discover -s tests -v
 python3 -m tools.plugin_builder.cli plan --selection ttyd,aurora --output /tmp/plan.json
 ```
 
-Because both devices default to the full catalog, also add the new `id` to
-`devices/aigo-ags21/plugins.yml` and `devices/clx-s20p/plugins.yml` if it
-should be part of the default build. The unit tests check that both device
-lists match the catalog. To verify the default plan explicitly:
+Because every variant currently defaults to the full catalog, also add the new
+`id` to each `devices/<device>/variants/<variant>/plugins.yml` if it should be
+part of the default build. The unit tests check that all four lists match the
+catalog. To verify the default plan explicitly:
 
 ```text
 python3 -m tools.plugin_builder.cli plan --selection default \
-  --default-selection devices/aigo-ags21/plugins.yml --output /tmp/full-plan.json
+  --default-selection devices/aigo-ags21/variants/chasey-25.12/plugins.yml \
+  --output /tmp/full-plan.json
 python3 -m tools.plugin_builder.cli plan --selection none --output /tmp/pure-plan.json
 ```

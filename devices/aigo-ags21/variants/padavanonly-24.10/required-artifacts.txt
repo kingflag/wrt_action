@@ -1,0 +1,2 @@
+*aigo_ags21-initramfs-kernel.bin
+*aigo_ags21-squashfs-sysupgrade.bin

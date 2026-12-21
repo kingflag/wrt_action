@@ -1,0 +1,2 @@
+# Unified diffs preserve upstream context bytes, including their whitespace.
+devices/*/variants/*/support.patch -whitespace

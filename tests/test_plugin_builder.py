@@ -138,17 +138,20 @@ class SelectionTests(unittest.TestCase):
 
 
 class CatalogTests(unittest.TestCase):
-    def test_both_device_defaults_contain_the_entire_catalog(self) -> None:
+    def test_every_device_variant_defaults_to_the_entire_catalog(self) -> None:
         root = Path(__file__).resolve().parents[1]
         catalog = ModuleCatalog.from_directory(root / "plugins" / "modules")
         expected = set(catalog.ids)
-        for device in ("aigo-ags21", "clx-s20p"):
-            text = (root / "devices" / device / "plugins.yml").read_text()
+        default_files = sorted((root / "devices").glob("*/variants/*/plugins.yml"))
+        self.assertEqual(len(default_files), 4)
+        for path in default_files:
+            relative = path.relative_to(root)
+            text = path.read_text(encoding="utf-8")
             selected = parse_default_document(text)
-            self.assertEqual(set(selected), expected, device)
+            self.assertEqual(set(selected), expected, str(relative))
             plan = resolve("default", catalog, selected)
             self.assertEqual(plan.mode, "default")
-            self.assertEqual(set(plan.ids), expected, device)
+            self.assertEqual(set(plan.ids), expected, str(relative))
 
     def test_none_selection_remains_available_when_defaults_exist(self) -> None:
         root = Path(__file__).resolve().parents[1]
@@ -170,6 +173,32 @@ class CatalogTests(unittest.TestCase):
     def test_catalog_rejects_unknown_fields(self) -> None:
         with self.assertRaisesRegex(PluginError, "unknown fields"):
             _catalog(_definition("a", unexpected=True))
+
+
+class RepositoryLayoutTests(unittest.TestCase):
+    def test_two_firmware_variants_exist_for_both_devices(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        variants = ("chasey-25.12", "padavanonly-24.10")
+        required = (
+            "firmware.config",
+            "required-config.txt",
+            "required-artifacts.txt",
+            "plugins.yml",
+            "README.md",
+        )
+        for variant in variants:
+            env_file = root / "firmwares" / f"{variant}.env"
+            self.assertTrue(env_file.is_file(), str(env_file))
+            for device in ("aigo-ags21", "clx-s20p"):
+                variant_dir = root / "devices" / device / "variants" / variant
+                for name in required:
+                    self.assertTrue((variant_dir / name).is_file(), f"{variant_dir / name}")
+        self.assertTrue(
+            (root / "devices/aigo-ags21/variants/padavanonly-24.10/support.patch").is_file()
+        )
+        self.assertFalse(
+            (root / "devices/clx-s20p/variants/padavanonly-24.10/support.patch").exists()
+        )
 
 
 class ConfigTests(unittest.TestCase):

@@ -1,6 +1,6 @@
 name: Build Firmware
 
-run-name: Build ${{ inputs.device }} firmware
+run-name: Build ${{ inputs.device }} ${{ inputs.firmware }} firmware
 
 on:
   workflow_dispatch:
@@ -13,13 +13,21 @@ on:
         options:
           - aigo-ags21
           - clx-s20p
+      firmware:
+        description: Firmware source/version (chasey-25.12 = Linux 6.12; padavanonly-24.10 = Linux 6.6)
+        required: true
+        default: chasey-25.12
+        type: choice
+        options:
+          - chasey-25.12
+          - padavanonly-24.10
       build_friendly_uboot:
         description: Also build Yuzhii bl-mt798x-dhcpd FIP and BL2
         required: false
         default: true
         type: boolean
       plugins:
-        description: "'default' uses devices/<device>/plugins.yml (all modules); 'none' is pure; or enter comma-separated IDs."
+        description: "'default' uses the variant plugins.yml; 'none' is pure; or enter comma-separated module IDs."
         required: false
         default: default
         type: string
@@ -28,18 +36,19 @@ permissions:
   contents: write
 
 concurrency:
-  group: build-${{ inputs.device }}-${{ inputs.plugins }}
+  group: build-${{ inputs.device }}-${{ inputs.firmware }}-${{ inputs.plugins }}
   cancel-in-progress: true
 
 env:
   TZ: Asia/Shanghai
   DEVICE: ${{ inputs.device }}
+  FIRMWARE_VARIANT: ${{ inputs.firmware }}
   BUILD_FRIENDLY_UBOOT: ${{ inputs.build_friendly_uboot }}
   PLUGIN_SELECTION: ${{ inputs.plugins }}
 
 jobs:
   build:
-    name: Build ${{ inputs.device }} firmware
+    name: Build ${{ inputs.device }} ${{ inputs.firmware }} firmware
     runs-on: ubuntu-24.04
     timeout-minutes: 350
 
@@ -50,32 +59,51 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
-      - name: Load device profile
+      - name: Load device and firmware variant profile
         run: |
           set -euo pipefail
           if [[ ! "$DEVICE" =~ ^[a-z0-9-]+$ ]]; then
             echo "::error title=Invalid device::Use lowercase letters, digits and hyphens."
             exit 1
           fi
+          if [[ ! "$FIRMWARE_VARIANT" =~ ^[a-z0-9][a-z0-9.-]*$ ]]; then
+            echo "::error title=Invalid firmware variant::Use lowercase letters, digits, dots and hyphens."
+            exit 1
+          fi
 
           profile="devices/${DEVICE}"
-          for file in device.env firmware.config required-config.txt required-artifacts.txt plugins.yml README.md; do
+          variant_profile="${profile}/variants/${FIRMWARE_VARIANT}"
+          firmware_file="firmwares/${FIRMWARE_VARIANT}.env"
+          for file in device.env README.md; do
             if [[ ! -f "$profile/$file" ]]; then
               echo "::error title=Incomplete device profile::Missing ${profile}/${file}"
               exit 1
             fi
           done
+          for file in firmware.config required-config.txt required-artifacts.txt plugins.yml README.md; do
+            if [[ ! -f "$variant_profile/$file" ]]; then
+              echo "::error title=Incomplete firmware variant::Missing ${variant_profile}/${file}"
+              exit 1
+            fi
+          done
+          if [[ ! -f "$firmware_file" ]]; then
+            echo "::error title=Unknown firmware variant::Missing ${firmware_file}"
+            exit 1
+          fi
 
           set -a
+          # shellcheck disable=SC1090
+          . "$firmware_file"
           # shellcheck disable=SC1090
           . "$profile/device.env"
           set +a
 
           : "${DEVICE_NAME:?device.env must define DEVICE_NAME}"
-          : "${FIRMWARE_REPO:?device.env must define FIRMWARE_REPO}"
-          : "${FIRMWARE_BRANCH:?device.env must define FIRMWARE_BRANCH}"
-          : "${FIRMWARE_REF:?device.env must define FIRMWARE_REF}"
-          : "${FIRMWARE_CONFIG:?device.env must define FIRMWARE_CONFIG}"
+          : "${FIRMWARE_VERSION:?firmware env must define FIRMWARE_VERSION}"
+          : "${KERNEL_VERSION:?firmware env must define KERNEL_VERSION}"
+          : "${FIRMWARE_REPO:?firmware env must define FIRMWARE_REPO}"
+          : "${FIRMWARE_BRANCH:?firmware env must define FIRMWARE_BRANCH}"
+          : "${FIRMWARE_REF:?firmware env must define FIRMWARE_REF}"
           : "${UBOOT_SOURCE_REPO:?device.env must define UBOOT_SOURCE_REPO}"
           : "${UBOOT_BOARD:?device.env must define UBOOT_BOARD}"
           : "${UBOOT_SOC:?device.env must define UBOOT_SOC}"
@@ -83,6 +111,10 @@ jobs:
           : "${UBOOT_VARIANT:?device.env must define UBOOT_VARIANT}"
           : "${UBOOT_FSTHEME:?device.env must define UBOOT_FSTHEME}"
 
+          if [[ ! "$FIRMWARE_VERSION" =~ ^[0-9]+\.[0-9]+$ || ! "$KERNEL_VERSION" =~ ^[0-9]+\.[0-9]+$ ]]; then
+            echo "::error title=Invalid firmware version::FIRMWARE_VERSION and KERNEL_VERSION must look like 25.12 and 6.12."
+            exit 1
+          fi
           if [[ ! "$FIRMWARE_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
             echo "::error title=Invalid firmware repository::${FIRMWARE_REPO}"
             exit 1
@@ -91,10 +123,7 @@ jobs:
             echo "::error title=Invalid firmware ref::FIRMWARE_REF must be a full commit SHA"
             exit 1
           fi
-          if [[ "$FIRMWARE_CONFIG" == /* || "$FIRMWARE_CONFIG" == *..* || ! -f "$FIRMWARE_CONFIG" ]]; then
-            echo "::error title=Invalid firmware config::${FIRMWARE_CONFIG}"
-            exit 1
-          fi
+          FIRMWARE_CONFIG="${variant_profile}/firmware.config"
           if [[ ! "$UBOOT_BOARD" =~ ^[a-z0-9_.-]+$ || ! "$UBOOT_SOC" =~ ^mt79[0-9]{2}$ ]]; then
             echo "::error title=Invalid U-Boot target::${UBOOT_BOARD}/${UBOOT_SOC}"
             exit 1
@@ -130,6 +159,9 @@ jobs:
 
           {
             echo "DEVICE_NAME=$DEVICE_NAME"
+            echo "FIRMWARE_VARIANT=$FIRMWARE_VARIANT"
+            echo "FIRMWARE_VERSION=$FIRMWARE_VERSION"
+            echo "KERNEL_VERSION=$KERNEL_VERSION"
             echo "FIRMWARE_REPO=$FIRMWARE_REPO"
             echo "FIRMWARE_BRANCH=$FIRMWARE_BRANCH"
             echo "FIRMWARE_REF=$FIRMWARE_REF"
@@ -142,6 +174,8 @@ jobs:
             echo "UBOOT_VARIANT=$UBOOT_VARIANT"
             echo "UBOOT_FSTHEME=$UBOOT_FSTHEME"
             echo "DEVICE_DIR=$GITHUB_WORKSPACE/$profile"
+            echo "VARIANT_DIR=$GITHUB_WORKSPACE/$variant_profile"
+            echo "FIRMWARE_ENV_FILE=$GITHUB_WORKSPACE/$firmware_file"
             echo "UBOOT_DIR=$GITHUB_WORKSPACE/$uboot_dir"
           } >> "$GITHUB_ENV"
 
@@ -149,7 +183,8 @@ jobs:
             echo "### Device profile"
             echo ""
             echo "- Device: **${DEVICE_NAME}** (\`${DEVICE}\`)"
-            echo "- Firmware: \`${FIRMWARE_REPO}\` @ \`${FIRMWARE_REF}\`"
+            echo "- Firmware variant: **${FIRMWARE_VARIANT}** (ImmortalWrt ${FIRMWARE_VERSION}, Linux ${KERNEL_VERSION})"
+            echo "- Firmware: \`${FIRMWARE_REPO}\` branch \`${FIRMWARE_BRANCH}\` @ \`${FIRMWARE_REF}\`"
             echo "- Friendly U-Boot: ${BUILD_FRIENDLY_UBOOT}"
             echo "- U-Boot source: \`${UBOOT_SOURCE_REPO}\` @ \`${uboot_sha}\`"
             echo "- U-Boot board: \`${UBOOT_BOARD}\` / \`${UBOOT_SOC}\` / \`${UBOOT_VERSION}\`"
@@ -205,7 +240,7 @@ jobs:
           python3 -m tools.plugin_builder.cli plan \
             --selection "$PLUGIN_SELECTION" \
             --modules-dir "$GITHUB_WORKSPACE/plugins/modules" \
-            --default-selection "$DEVICE_DIR/plugins.yml" \
+            --default-selection "$VARIANT_DIR/plugins.yml" \
             --output "$RUNNER_TEMP/plugin-plan.json" \
             --github-env "$GITHUB_ENV" \
             --summary "$GITHUB_STEP_SUMMARY"
@@ -247,7 +282,7 @@ jobs:
           echo "UBOOT_BL2_NAME=$(basename "${bl2s[0]}")" >> "$GITHUB_ENV"
           ls -lh /workdir/uboot-dist
 
-      - name: Clone chasey-dev ImmortalWrt source
+      - name: Clone selected ImmortalWrt firmware source
         run: |
           set -euo pipefail
           sudo mkdir -p /workdir
@@ -264,6 +299,20 @@ jobs:
           fi
           echo "FIRMWARE_SOURCE_SHA=$actual" >> "$GITHUB_ENV"
           git -C /workdir/openwrt log -1 --format='Building %H %s'
+
+      - name: Apply firmware variant device support
+        run: |
+          set -euo pipefail
+          patch="$VARIANT_DIR/support.patch"
+          if [[ -f "$patch" ]]; then
+            git -C /workdir/openwrt apply --check "$patch"
+            git -C /workdir/openwrt apply "$patch"
+            echo "FIRMWARE_PATCHED=true" >> "$GITHUB_ENV"
+            echo "Applied device support patch for ${DEVICE}/${FIRMWARE_VARIANT}"
+          else
+            echo "FIRMWARE_PATCHED=false" >> "$GITHUB_ENV"
+            echo "No device support patch is needed for ${DEVICE}/${FIRMWARE_VARIANT}."
+          fi
 
       - name: Update and install feeds
         run: |
@@ -301,7 +350,7 @@ jobs:
               echo "::error title=Missing build symbol::CONFIG_${symbol}=y is not enabled for ${DEVICE}."
               missing=1
             fi
-          done < "$DEVICE_DIR/required-config.txt"
+          done < "$VARIANT_DIR/required-config.txt"
           if [[ "$missing" -ne 0 ]]; then
             exit 1
           fi
@@ -335,14 +384,16 @@ jobs:
               exit 1
             fi
             cp "${matches[@]}" dist/
-          done < "$DEVICE_DIR/required-artifacts.txt"
+          done < "$VARIANT_DIR/required-artifacts.txt"
 
           [[ -f "$out/profiles.json" ]] && cp "$out/profiles.json" dist/firmware-profiles.json
           [[ -f "$out/sha256sums" ]] && cp "$out/sha256sums" dist/firmware-upstream-sha256sums
           cp .config dist/firmware.config
           cp "$DEVICE_DIR/README.md" dist/DEVICE_README.md
+          cp "$VARIANT_DIR/README.md" dist/FIRMWARE_README.md
           cp "$DEVICE_DIR/device.env" dist/device.env
-          cp "$DEVICE_DIR/plugins.yml" dist/device-plugin-defaults.yml
+          cp "$FIRMWARE_ENV_FILE" dist/firmware.env
+          cp "$VARIANT_DIR/plugins.yml" dist/device-plugin-defaults.yml
           PYTHONPATH="$GITHUB_WORKSPACE" python3 -m tools.plugin_builder.cli export-report \
             --plan "$PLUGIN_PLAN" \
             --output dist/plugins-manifest.json
@@ -356,7 +407,7 @@ jobs:
           fi
 
           build_time="$(TZ=Asia/Shanghai date '+%Y-%m-%d %H:%M:%S %Z')"
-          release_tag="${DEVICE}-${FIRMWARE_BRANCH}-$(TZ=Asia/Shanghai date '+%Y%m%d-%H%M')-r${GITHUB_RUN_NUMBER}"
+          release_tag="${DEVICE}-${FIRMWARE_VERSION}-$(TZ=Asia/Shanghai date '+%Y%m%d-%H%M')-r${GITHUB_RUN_NUMBER}"
           artifact_name="wrt_action-${DEVICE}-${GITHUB_RUN_NUMBER}"
           {
             echo "BUILD_TIME_SHANGHAI=$build_time"
@@ -365,13 +416,17 @@ jobs:
           } >> "$GITHUB_ENV"
 
           cat > dist/build-info.txt <<EOF
-          kind=chasey-dev-25.12-firmware
+          kind=${FIRMWARE_VARIANT}-firmware
           device=${DEVICE}
           device_name=${DEVICE_NAME}
+          firmware_variant=${FIRMWARE_VARIANT}
+          firmware_version=${FIRMWARE_VERSION}
+          kernel_version=${KERNEL_VERSION}
           firmware_repository=https://github.com/${FIRMWARE_REPO}
           firmware_branch=${FIRMWARE_BRANCH}
           firmware_source_commit=${FIRMWARE_SOURCE_SHA}
           firmware_config=${FIRMWARE_CONFIG}
+          firmware_device_support_patch=${FIRMWARE_PATCHED}
           plugin_selection_mode=${PLUGIN_SELECTION_MODE}
           plugin_modules=${PLUGIN_MODULES_LABEL}
           plugin_source_count=${PLUGIN_SOURCE_COUNT}
@@ -418,25 +473,28 @@ jobs:
 
           Build recipes are based on and modified for the following upstream projects:
 
-          - Firmware: chasey-dev/immortalwrt-mt798x-rebase branch ${FIRMWARE_BRANCH}, commit ${FIRMWARE_SOURCE_SHA}
+          - Firmware: ${FIRMWARE_REPO} branch ${FIRMWARE_BRANCH}, commit ${FIRMWARE_SOURCE_SHA}
           - Friendly U-Boot/ATF: Yuzhii0718/bl-mt798x-dhcpd commit ${UBOOT_SOURCE_SHA}
 
           Device: ${DEVICE_NAME} (${DEVICE})
+          Firmware variant: ${FIRMWARE_VARIANT} (ImmortalWrt ${FIRMWARE_VERSION}, Linux ${KERNEL_VERSION})
           Friendly U-Boot included: ${BUILD_FRIENDLY_UBOOT}
           Plugin selection mode: ${PLUGIN_SELECTION_MODE}
           Optional plugin modules: ${PLUGIN_MODULES_LABEL}
-          Firmware packages include MediaTek Wi-Fi from the chasey-dev downstream source.
+          Firmware packages include MediaTek Wi-Fi from the selected downstream source.
           This is a personal-fork build, not an official ImmortalWrt release.
 
           Build time: ${BUILD_TIME_SHANGHAI} (Asia/Shanghai)
           Workflow run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
           Release tag: ${RELEASE_TAG}
 
-          Installation and upgrade notes:
+          Device and installation notes:
           https://github.com/${GITHUB_REPOSITORY}/blob/main/devices/${DEVICE}/README.md
+          https://github.com/${GITHUB_REPOSITORY}/blob/main/devices/${DEVICE}/variants/${FIRMWARE_VARIANT}/README.md
 
-          The release contains the firmware images, plugins-manifest.json and,
-          when enabled, the Yuzhii FIP and BL2 images, build-info.txt and SHA256SUMS.
+          The release contains the firmware images, selected firmware source metadata,
+          plugins-manifest.json and, when enabled, the Yuzhii FIP and BL2 images,
+          build-info.txt and SHA256SUMS.
           EOF
 
           gh release create "$RELEASE_TAG" /workdir/openwrt/dist/* \

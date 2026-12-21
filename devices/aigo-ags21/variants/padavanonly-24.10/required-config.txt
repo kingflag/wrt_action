@@ -1,0 +1,10 @@
+TARGET_DEVICE_mediatek_filogic_DEVICE_aigo_ags21
+TARGET_ROOTFS_INITRAMFS
+TARGET_ROOTFS_SQUASHFS
+PACKAGE_luci
+PACKAGE_kmod-mt_wifi
+PACKAGE_kmod-warp
+PACKAGE_kmod-conninfra
+PACKAGE_wifi-dats
+PACKAGE_mtwifi-cfg
+PACKAGE_luci-app-mtwifi-cfg

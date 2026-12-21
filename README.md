@@ -1,146 +1,170 @@
 # wrt_action
 
 A small personal GitHub Actions build repository for MediaTek MT798x routers.
-It builds two devices from one pinned downstream firmware source and an optional
+It builds two devices, each with two pinned firmware variants, plus an optional
 friendly U-Boot from one pinned subproject:
 
-| Device id | Device | Firmware profile | U-Boot board |
-| --- | --- | --- | --- |
-| `aigo-ags21` | Aigo AGS21 | `aigo_ags21` | `aigo_s21` |
-| `clx-s20p` | CLX S20P | `clx_s20p` | `clx_s20` |
+| Device id | Device | U-Boot board |
+| --- | --- | --- |
+| `aigo-ags21` | Aigo AGS21 | `aigo_s21` |
+| `clx-s20p` | CLX S20P | `clx_s20` |
+
+| `firmware` input | ImmortalWrt | Kernel | Firmware source | Branch | AGS21 / S20P profile |
+| --- | --- | --- | --- | --- | --- |
+| `chasey-25.12` (default) | 25.12 | Linux 6.12.118 | `chasey-dev/immortalwrt-mt798x-rebase` | `25.12` | `aigo_ags21` / `clx_s20p` |
+| `padavanonly-24.10` | 24.10 | Linux 6.6.133 | `padavanonly/immortalwrt-mt798x-mtwifi` | `openwrt-24.10-6.6` | patched `aigo_ags21` / `supergateway_s20p` |
 
 This is a personal-fork build, not an official ImmortalWrt distribution.
 
-## Based on two upstream repositories
+## Based on upstream repositories
 
 This repository's configuration and workflow are **based on and modified for
-this build** from these two projects:
+this build** from these projects:
 
 1. **[chasey-dev/immortalwrt-mt798x-rebase](https://github.com/chasey-dev/immortalwrt-mt798x-rebase)**
    - Branch: `25.12`
    - Pinned commit: `6b6cb49719cc3ec228ee373fe767ddf48c525a70`
-   - Used as the firmware source: Linux, DTS, device profiles, MTK Wi-Fi
-     drivers/packages, rootfs and image recipes.
-   - Device `.config` files here are derived from that project's
+   - Used as the 25.12 / Linux 6.12 firmware source: Linux, DTS, device
+     profiles, MTK Wi-Fi drivers/packages, rootfs and image recipes.
+   - The `chasey-25.12` device `.config` files are derived from this project's
      `defconfig/mt7986-ax6000.config` and `defconfig/mt7981-ax3000.config`
-     and trimmed to select one router for this build.
-   - This downstream source includes MediaTek's proprietary/restricted Wi-Fi
-     driver packages. They are used only for this personal fork; they are not
-     open-source drivers and are not intended for an upstream ImmortalWrt
-     submission. See the upstream project and its license files.
-2. **[Yuzhii0718/bl-mt798x-dhcpd](https://github.com/Yuzhii0718/bl-mt798x-dhcpd)**
+     and trimmed to select one router.
+2. **[padavanonly/immortalwrt-mt798x-mtwifi](https://github.com/padavanonly/immortalwrt-mt798x-mtwifi)**
+   - Formerly addressed as `padavanonly/immortalwrt-mt798x-24.10` (redirect).
+   - Branch: `openwrt-24.10-6.6`
+   - Pinned commit: `c377f2a9263b499a6656a290481e19a9824629ea`
+   - Used as the 24.10 / Linux 6.6 firmware source.
+   - The `padavanonly-24.10` configs are derived from that source's
+     `defconfig/mt7981-ax3000_dae.config` and
+     `defconfig/mt7975-ipailna-high-power_dae.config`.
+   - AGS21 is not defined in that tree; the `support.patch` stored with the
+     AGS21 24.10 variant adds its DTS/profile/board handling. That integration
+     is adapted from the `kingflag/Actions-OpenWrt-MT798X` `24.10/aigo-ags21`
+     recipe, whose DTS credits dailook / `kiddin9/Kwrt`.
+3. **[Yuzhii0718/bl-mt798x-dhcpd](https://github.com/Yuzhii0718/bl-mt798x-dhcpd)**
    - Submodule: `third_party/bl-mt798x-dhcpd`
    - Pinned commit: `e4cf4dc72d451dc7a86c9508390ad5a2e50743c4`
      (`2026.10.30-1213-all`)
-   - Used unmodified as a subproject to build the optional ATF/U-Boot FIP and
-     BL2 for the friendly U-Boot with Web failsafe UI.
+   - Used unmodified to build the optional ATF/U-Boot FIP and BL2 for the
+     friendly U-Boot with Web failsafe UI.
 
-The original projects retain their own copyrights and licenses. No official
-`immortalwrt/immortalwrt` or `padavanonly` source is required.
+The original projects retain their own copyrights and licenses. Both firmware
+variant sources are downstream MediaTek vendor-Wi-Fi trees. Their Wi-Fi driver
+packages are proprietary/restricted and are not intended for an upstream
+ImmortalWrt submission; review the upstream license files.
 
 ## Repository layout
 
 ```text
-.github/workflows/build.yml        Build firmware + optional friendly U-Boot
-plugins/modules/<id>/module.json   Declarative plugin modules (defaults: devices/*/plugins.yml)
-plugins/README.md                  Module catalog and extension contract
-tools/plugin_builder/              Planner, config overlay, pinned-source installer
-tests/test_plugin_builder.py       Unit tests for the plugin builder
-devices/aigo-ags21/
-  device.env                       Device and build settings
-  firmware.config                  chasey-dev 25.12 .config for AGS21
-  plugins.yml                      Default plugin module list (all modules)
-  required-config.txt              Config symbols verified after make defconfig
-  required-artifacts.txt           Firmware files required in the bundle
-  README.md                        Hardware and installation notes
-devices/clx-s20p/                  Same layout for CLX S20P
-third_party/bl-mt798x-dhcpd/        Pinned Git submodule (Yuzhii U-Boot/ATF)
-LICENSE
-README.md
+.github/workflows/build.yml             Build firmware + optional friendly U-Boot
+firmwares/<variant>.env                 Shared firmware source pins for a variant
+devices/<device>/
+  device.env                            Hardware/U-Boot metadata shared by variants
+  README.md                             Hardware and variant index
+  variants/<variant>/
+    firmware.config                     Device config for this source/kernel
+    plugins.yml                         Default plugin modules for this variant
+    required-config.txt                 Symbols verified after make defconfig
+    required-artifacts.txt              Images required in this variant's bundle
+    README.md                           Sources, outputs and installation notes
+    support.patch                       Optional source-tree device integration
+plugins/modules/<id>/module.json        Declarative optional plugin modules
+plugins/README.md                       Module catalog and extension contract
+tools/plugin_builder/                   Planner, config overlay, pinned-source installer
+tests/test_plugin_builder.py            Unit and repository-layout tests
+third_party/bl-mt798x-dhcpd/            Pinned Git submodule (Yuzhii U-Boot/ATF)
 ```
+
+Available variants:
+
+- `chasey-25.12` for both devices
+- `padavanonly-24.10` for both devices
 
 ## Building
 
 1. Open the repository's **Actions** tab.
 2. Select **Build Firmware** and click **Run workflow**.
 3. Choose `device`: `aigo-ags21` (default) or `clx-s20p`.
-4. Keep `build_friendly_uboot` enabled (default) to produce the Yuzhii FIP and
-   BL2 together with the firmware. Disable it to build only the chasey-dev
-   firmware.
-5. `plugins` defaults to `default`, which uses the device's `plugins.yml`
-   (currently all 19 modules). Enter `none` for the pure firmware, or enter
-   comma-separated IDs such as `ttyd,diskman` to override the selection. See
-   the [plugin module guide](plugins/README.md) for the full catalog.
-6. Wait for the run to finish, or use the firmware Release created at the end.
+4. Choose `firmware`: `chasey-25.12` (default) or `padavanonly-24.10`.
+5. Keep `build_friendly_uboot` enabled (default) to produce the Yuzhii FIP and
+   BL2 together with the firmware.
+6. `plugins` defaults to `default`, which reads that variant's `plugins.yml`
+   (currently all 19 modules for every variant). Enter `none` for a firmware
+   with no optional modules, or enter comma-separated IDs such as
+   `ttyd,diskman` to override the selection. See the
+   [plugin module guide](plugins/README.md).
+7. Wait for the run to finish, or use the firmware Release created at the end.
 
-With `plugins: none`, only two external sources are used:
-
-- `chasey-dev/immortalwrt-mt798x-rebase` at the pinned firmware commit above
-- `Yuzhii0718/bl-mt798x-dhcpd` at the submodule commit above
-
-The default build adds all modules listed in the device's `plugins.yml` and
-fetches their pinned third-party sources into the throwaway build tree. It
-copies the device `.config`, applies only the package options for selected
-modules, and runs `make defconfig`/`make`. It does not use monolithic
-`diy-part` scripts or patch the chasey-dev source tree.
+The default build adds the selected variant's modules and fetches only their
+pinned third-party source trees into the throwaway build tree. It copies the
+variant `.config`, applies its package options and runs `make defconfig` /
+`make`. If `variants/<variant>/support.patch` exists it is checked and applied
+to the fresh, pinned source checkout before configuration. There are no
+monolithic `diy-part` scripts.
 
 ## Output bundle
 
 The artifact is named `wrt_action-<device>-<run_number>`. Release tags use
-`<brand>-<model>-<version>-<YYYYMMDD-HHMM>-r<run_number>`, where the router id
-provides `<brand>-<model>` (for example `aigo-ags21`), `<version>` is the
-firmware branch (`25.12`), and the final field is the GitHub run number.
-
-Examples:
+`<brand>-<model>-<version>-<YYYYMMDD-HHMM>-r<run_number>`, where `<version>`
+is the selected ImmortalWrt version (`25.12` or `24.10`). Examples:
 
 ```text
 aigo-ags21-25.12-20261220-0126-r5
 clx-s20p-25.12-20261220-0126-r6
+aigo-ags21-24.10-20261222-1000-r12
 ```
 
 The flat bundle contains:
 
-- Firmware files listed in the device's `required-artifacts.txt`:
-  - AGS21: `*aigo_ags21-emmc-gpt.bin`,
+- Firmware files listed in the selected variant's `required-artifacts.txt`:
+  - `chasey-25.12` AGS21: `*aigo_ags21-emmc-gpt.bin`,
     `*aigo_ags21-initramfs-recovery.itb`,
     `*aigo_ags21-squashfs-sysupgrade.itb`
-  - S20P: `*clx_s20p-initramfs-kernel.bin`,
+  - `chasey-25.12` S20P: `*clx_s20p-initramfs-kernel.bin`,
     `*clx_s20p-squashfs-sysupgrade.bin`
-- When enabled, one friendly U-Boot `fip-mt798x_*.bin` and its matching
-  `bl2-mt798x_*.img` from `Yuzhii0718/bl-mt798x-dhcpd` (SP2, default variant,
-  bootstrap failsafe theme)
-- `build-info.txt`: both source repositories and commits, device, U-Boot
-  settings, optional plugin IDs/source count, build time, workflow run and
-  release tag
+  - `padavanonly-24.10` AGS21: `*aigo_ags21-initramfs-kernel.bin`,
+    `*aigo_ags21-squashfs-sysupgrade.bin`
+  - `padavanonly-24.10` S20P: `*supergateway_s20p-initramfs-kernel.bin`,
+    `*supergateway_s20p-squashfs-sysupgrade.bin`
+- When enabled, one friendly U-Boot `fip-mt798x_*.bin` and matching
+  `bl2-mt798x_*.img` from `Yuzhii0718/bl-mt798x-dhcpd`
+- `build-info.txt`: firmware variant/version/kernel, both source repositories
+  and commits, device, U-Boot settings, whether a variant patch was applied,
+  optional plugin IDs/source count, build time, workflow run and release tag
+- `firmware.env`: the selected immutable firmware source pins
 - `plugins-manifest.json`: selected module IDs, requested package/config
   overrides, and every included third-party source URL plus full commit SHA
-- `device-plugin-defaults.yml`: the device's default module list
 - `firmware.config`: the exact config after `make defconfig`
-- `firmware-profiles.json` and `firmware-upstream-sha256sums` when produced by
-  the upstream build
-- `device.env`, `DEVICE_README.md`
+- `firmware-profiles.json` and `firmware-upstream-sha256sums` when produced
+- `device.env`, `device-plugin-defaults.yml`, `DEVICE_README.md`,
+  `FIRMWARE_README.md`
 - `SHA256SUMS`: SHA-256 checksums for the bundle members
 
 Artifacts are kept for 30 days. The same files are attached to a GitHub
-Release.
+Release. The 24.10 and 25.12 variants use different image formats and upstream
+profile identifiers; do not treat their images as interchangeable.
 
 ## Device notes
 
 - [Aigo AGS21](devices/aigo-ags21/README.md)
+  - [chasey-25.12](devices/aigo-ags21/variants/chasey-25.12/README.md)
+  - [padavanonly-24.10](devices/aigo-ags21/variants/padavanonly-24.10/README.md)
 - [CLX S20P](devices/clx-s20p/README.md)
+  - [chasey-25.12](devices/clx-s20p/variants/chasey-25.12/README.md)
+  - [padavanonly-24.10](devices/clx-s20p/variants/padavanonly-24.10/README.md)
 
-Read the device README before flashing. The first installation can change the
-boot chain and partition layout; always make a full backup and keep UART or
+Read the device and variant notes before flashing. Switching boot layout or
+source line can require a full backup and recovery path; always keep UART or
 MaskROM recovery available.
 
 ## Updating the pins
 
-- Firmware source: update `FIRMWARE_BRANCH`/`FIRMWARE_REF` in both
-  `devices/*/device.env`, then re-check the configs and artifact names.
+- Shared firmware source: update the corresponding
+  `firmwares/<variant>.env`, then re-check every consuming device's variant
+  config and artifacts. A variant commit is shared by AGS21 and S20P.
+- Device-specific source changes: update `devices/<device>/variants/<variant>/`
+  and verify any `support.patch` against the new pinned commit.
 - Friendly U-Boot: update the submodule to the new commit and update the commit
   recorded here; keep the gitlink and the documentation in sync.
 - Plugin modules: update only that module's `module.json`; third-party sources
   are pinned to full commit SHAs and fetched at build time.
-- Wi-Fi packages in the chasey-dev tree are MediaTek proprietary code. Use
-  them in this personal fork only within the permissions you have; see the
-  upstream licensing terms.

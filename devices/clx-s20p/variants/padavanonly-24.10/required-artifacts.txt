@@ -1,0 +1,2 @@
+*supergateway_s20p-initramfs-kernel.bin
+*supergateway_s20p-squashfs-sysupgrade.bin
