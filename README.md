@@ -64,6 +64,11 @@ this build** from these projects:
      (`2026.10.30-1213-all`)
    - Used unmodified to build the optional ATF/U-Boot FIP and BL2 for the
      friendly U-Boot with Web failsafe UI.
+   - **Upstream provenance**: Yuzhii's tree is a modified version of
+     [hanwckf/bl-mt798x](https://github.com/hanwckf/bl-mt798x), adding DHCPD,
+     the advanced Web UI, internationalization, additional management features
+     and board support. This repository consumes Yuzhii's downstream tree; it
+     does not build directly from hanwckf's repository.
 
 The original projects retain their own copyrights and licenses. The
 `chasey-25.12` and `padavanonly-24.10` sources are downstream MediaTek

@@ -29,7 +29,9 @@ The optional U-Boot builds from the submodule
 `Yuzhii0718/bl-mt798x-dhcpd` at
 `e4cf4dc72d451dc7a86c9508390ad5a2e50743c4`:
 board `aigo_s21`, SoC `mt7981`, version `SP2`, variant `default`, failsafe
-theme `bootstrap`.
+theme `bootstrap`. Yuzhii's tree is a modified version of
+[`hanwckf/bl-mt798x`](https://github.com/hanwckf/bl-mt798x); this build uses
+the pinned Yuzhii tree unmodified.
 
 These builds use MediaTek proprietary Wi-Fi packages from the selected
 downstream source. They are personal-fork builds, not official ImmortalWrt or

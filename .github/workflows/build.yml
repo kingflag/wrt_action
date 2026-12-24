@@ -500,7 +500,7 @@ jobs:
           set -euo pipefail
           notes="$RUNNER_TEMP/release-notes.md"
           if [[ "${UBOOT_BUILD:-false}" == "true" ]]; then
-            uboot_note="- Friendly U-Boot/ATF: Yuzhii0718/bl-mt798x-dhcpd commit ${UBOOT_SOURCE_SHA}"
+            uboot_note="- Friendly U-Boot/ATF: Yuzhii0718/bl-mt798x-dhcpd commit ${UBOOT_SOURCE_SHA}, a modified version of [hanwckf/bl-mt798x](https://github.com/hanwckf/bl-mt798x)"
           else
             uboot_note="- Friendly U-Boot/ATF: not included for this device (its in-tree preloader/FIP images are bundled instead)"
           fi
