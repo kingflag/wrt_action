@@ -143,7 +143,7 @@ class CatalogTests(unittest.TestCase):
         catalog = ModuleCatalog.from_directory(root / "plugins" / "modules")
         expected = set(catalog.ids)
         default_files = sorted((root / "devices").glob("*/variants/*/plugins.yml"))
-        self.assertEqual(len(default_files), 6)
+        self.assertEqual(len(default_files), 7)
         for path in default_files:
             relative = path.relative_to(root)
             text = path.read_text(encoding="utf-8")
@@ -176,9 +176,13 @@ class CatalogTests(unittest.TestCase):
 
 
 class RepositoryLayoutTests(unittest.TestCase):
-    def test_two_firmware_variants_exist_for_both_devices(self) -> None:
+    def test_firmware_variants_exist_for_supported_devices(self) -> None:
         root = Path(__file__).resolve().parents[1]
-        variants = ("chasey-25.12", "padavanonly-24.10")
+        variants_by_device = {
+            "aigo-ags21": ("chasey-25.12", "padavanonly-24.10"),
+            "clx-s20p": ("chasey-25.12", "padavanonly-24.10"),
+            "bananapi-r3-mini": ("chasey-25.12", "padavanonly-24.10", "official-24.10"),
+        }
         required = (
             "firmware.config",
             "required-config.txt",
@@ -186,10 +190,12 @@ class RepositoryLayoutTests(unittest.TestCase):
             "plugins.yml",
             "README.md",
         )
-        for variant in variants:
-            env_file = root / "firmwares" / f"{variant}.env"
-            self.assertTrue(env_file.is_file(), str(env_file))
-            for device in ("aigo-ags21", "clx-s20p", "bananapi-r3-mini"):
+        for variants in variants_by_device.values():
+            for variant in variants:
+                env_file = root / "firmwares" / f"{variant}.env"
+                self.assertTrue(env_file.is_file(), str(env_file))
+        for device, variants in variants_by_device.items():
+            for variant in variants:
                 variant_dir = root / "devices" / device / "variants" / variant
                 for name in required:
                     self.assertTrue((variant_dir / name).is_file(), f"{variant_dir / name}")
@@ -199,7 +205,7 @@ class RepositoryLayoutTests(unittest.TestCase):
         self.assertFalse(
             (root / "devices/clx-s20p/variants/padavanonly-24.10/support.patch").exists()
         )
-        for variant in variants:
+        for variant in variants_by_device["bananapi-r3-mini"]:
             self.assertFalse(
                 (root / f"devices/bananapi-r3-mini/variants/{variant}/support.patch").exists()
             )

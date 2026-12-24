@@ -1,0 +1,8 @@
+*bpi-r3-mini-squashfs-sysupgrade.itb
+*bpi-r3-mini-initramfs-recovery.itb
+*bpi-r3-mini-emmc-gpt.bin
+*bpi-r3-mini-emmc-preloader.bin
+*bpi-r3-mini-emmc-bl31-uboot.fip
+*bpi-r3-mini-snand-factory.bin
+*bpi-r3-mini-snand-preloader.bin
+*bpi-r3-mini-snand-bl31-uboot.fip

@@ -1,0 +1,16 @@
+TARGET_DEVICE_mediatek_filogic_DEVICE_bananapi_bpi-r3-mini
+TARGET_ROOTFS_INITRAMFS
+TARGET_ROOTFS_SQUASHFS
+PACKAGE_luci
+PACKAGE_kmod-mt7915e
+PACKAGE_kmod-mt7986-firmware
+PACKAGE_mt7986-wo-firmware
+PACKAGE_kmod-hwmon-pwmfan
+PACKAGE_kmod-phy-airoha-en8811h
+PACKAGE_kmod-usb3
+PACKAGE_airoha-en8811h-firmware
+PACKAGE_f2fsck
+PACKAGE_mkf2fs
+PACKAGE_automount
+PACKAGE_u-boot-mt7986_bananapi_bpi-r3-mini-emmc
+PACKAGE_u-boot-mt7986_bananapi_bpi-r3-mini-snand

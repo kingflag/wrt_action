@@ -15,13 +15,14 @@ on:
           - clx-s20p
           - bananapi-r3-mini
       firmware:
-        description: Firmware source/version (chasey-25.12 = Linux 6.12; padavanonly-24.10 = Linux 6.6)
+        description: Firmware source/version (chasey-25.12 = Linux 6.12; padavanonly-24.10 = Linux 6.6; official-24.10 = official ImmortalWrt, BPI-R3 Mini only)
         required: true
         default: chasey-25.12
         type: choice
         options:
           - chasey-25.12
           - padavanonly-24.10
+          - official-24.10
       build_friendly_uboot:
         description: Also build Yuzhii bl-mt798x-dhcpd FIP and BL2 (devices with UBOOT_ENABLED=false always skip it)
         required: false
@@ -516,7 +517,7 @@ jobs:
           Friendly U-Boot included: ${UBOOT_BUILD}
           Plugin selection mode: ${PLUGIN_SELECTION_MODE}
           Optional plugin modules: ${PLUGIN_MODULES_LABEL}
-          Firmware packages include MediaTek Wi-Fi from the selected downstream source.
+          Wi-Fi stack: selected by the firmware variant (official mt76 or downstream vendor driver).
           This is a personal-fork build, not an official ImmortalWrt release.
 
           Build time: ${BUILD_TIME_SHANGHAI} (Asia/Shanghai)
