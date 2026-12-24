@@ -12,7 +12,7 @@ optional friendly U-Boot from one pinned subproject:
 
 | `firmware` input | ImmortalWrt | Kernel | Firmware source | Branch | AGS21 / S20P / R3 Mini profile |
 | --- | --- | --- | --- | --- | --- |
-| `chasey-25.12` (default) | 25.12 | Linux 6.12.118 | `kingflag/immortalwrt` (rebased from `chasey-dev/immortalwrt-mt798x-rebase`) | `mt798x-25.12` | `aigo_ags21` / `clx_s20p` / `bananapi_bpi-r3-mini` |
+| `chasey-25.12` (default) | 25.12 | Linux 6.12.118 | `kingflag/immortalwrt` | `mt798x-25.12` | `aigo_ags21` / `clx_s20p` / `bananapi_bpi-r3-mini` |
 | `padavanonly-24.10` | 24.10 | Linux 6.6.133 | `padavanonly/immortalwrt-mt798x-mtwifi` | `openwrt-24.10-6.6` | patched `aigo_ags21` / `supergateway_s20p` / `bananapi_bpi-r3-mini` |
 
 This is a personal-fork build, not an official ImmortalWrt distribution.
@@ -22,21 +22,22 @@ This is a personal-fork build, not an official ImmortalWrt distribution.
 This repository's configuration and workflow are **based on and modified for
 this build** from these projects:
 
-1. **[chasey-dev/immortalwrt-mt798x-rebase](https://github.com/chasey-dev/immortalwrt-mt798x-rebase)**
-   (rebased into `kingflag/immortalwrt` branch `mt798x-25.12`)
-   - Source branch: `25.12`, source commit `475b0929907b2fbc85420efc7ad4fcf588c8fc57`
-   - Rebased onto: `immortalwrt/immortalwrt` `openwrt-25.12`,
-     `8ad73ba681cad9344e94cd4ca2093d681fe28471`
-   - Used via pinned branch/commit: `kingflag/immortalwrt` branch
-     `mt798x-25.12`, commit `f5fe62b9cfb5c42205524b5e3f7708d4be6ce19c`
-   - Provenance and purpose are documented in the root `README.md` of that
-     branch; the branch carries chasey-dev's MTK OpenWrt Feeds vendor-Wi-Fi
-     stack and MT798x device support on top of the official ImmortalWrt tree.
+1. **[kingflag/immortalwrt](https://github.com/kingflag/immortalwrt)** — branch `mt798x-25.12`
+   - Pinned commit: `f5fe62b9cfb5c42205524b5e3f7708d4be6ce19c`
    - Used as the 25.12 / Linux 6.12 firmware source: Linux, DTS, device
      profiles, MTK Wi-Fi drivers/packages, rootfs and image recipes.
-   - The `chasey-25.12` device `.config` files are derived from this project's
+   - **Source of `mt798x-25.12`**: rebased from
+     [chasey-dev/immortalwrt-mt798x-rebase](https://github.com/chasey-dev/immortalwrt-mt798x-rebase)
+     branch `25.12` (commit `475b0929907b2fbc85420efc7ad4fcf588c8fc57`) onto
+     official `immortalwrt/immortalwrt` `openwrt-25.12`
+     (commit `8ad73ba681cad9344e94cd4ca2093d681fe28471`). It carries chasey-dev's
+     MTK OpenWrt Feeds vendor-Wi-Fi stack and MT798x device support on top of
+     the official ImmortalWrt tree. Full provenance, contents, purpose and why
+     it is a separate branch (not merged into `master`) are documented in that
+     branch's root `README.md`.
+   - The `chasey-25.12` device `.config` files are derived from that branch's
      `defconfig/mt7986-ax6000.config` and `defconfig/mt7981-ax3000.config`
-     and trimmed to select one router.
+     (originally from chasey-dev) and trimmed to select one router.
 2. **[padavanonly/immortalwrt-mt798x-mtwifi](https://github.com/padavanonly/immortalwrt-mt798x-mtwifi)**
    - Formerly addressed as `padavanonly/immortalwrt-mt798x-24.10` (redirect).
    - Branch: `openwrt-24.10-6.6`

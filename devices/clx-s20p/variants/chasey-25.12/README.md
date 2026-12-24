@@ -12,7 +12,7 @@ variant's firmware configuration is in [firmware.config](firmware.config).
 - Flash: eMMC (HS400); the common S20P configuration is 128 GB
 - Ethernet: MT7531 switch and Realtek 2.5GbE PHYs
 - Wi-Fi: MT7986 platform Wi-Fi 6 using the MediaTek vendor driver packages from
-  the chasey-dev downstream source
+  the `kingflag/immortalwrt` `mt798x-25.12` source (rebased from chasey-dev)
 - Expansion: USB 3.0, PCIe / M.2 NVMe
 - LEDs: status LED and WLAN LEDs
 - Button: Reset
@@ -31,23 +31,25 @@ This profile is based on and modified for this personal fork from:
   in that branch's root `README.md`)
   - Device profile: `clx_s20p` in `target/linux/mediatek/image/filogic-ext.mk`
   - DTS: `mt7986a-clx-s20p.dts`
-  - The build config was derived from chasey-dev's `defconfig/mt7986-ax6000.config`
-    and trimmed to build only S20P. This same config produced a successful
-    build with chasey-dev 25.12.
+  - The build config was derived from `defconfig/mt7986-ax6000.config` in the
+    `mt798x-25.12` tree (originally chasey-dev's) and trimmed to build only
+    S20P. This same config produced a successful build with the upstream
+    chasey-dev 25.12 source.
 - `Yuzhii0718/bl-mt798x-dhcpd` (git submodule), commit
   `e4cf4dc72d451dc7a86c9508390ad5a2e50743c4`
   - U-Boot board id: `clx_s20`
   - SoC: `mt7986`
   - Version: `SP2`, variant: `default`, failsafe theme: `bootstrap`
 
-This build uses MediaTek proprietary Wi-Fi packages from the chasey-dev
-downstream source. It is a personal-fork build, not an official ImmortalWrt
-or OpenWrt device-support submission. See the upstream license files before
-redistributing the result.
+This build uses MediaTek proprietary Wi-Fi packages from the
+`kingflag/immortalwrt` `mt798x-25.12` downstream source (rebased from
+`chasey-dev/immortalwrt-mt798x-rebase`). It is a personal-fork build, not an
+official ImmortalWrt or OpenWrt device-support submission. See the upstream
+license files before redistributing the result.
 
 ## Build outputs
 
-The chasey-dev S20P profile produces the downstream eMMC layout images:
+The `mt798x-25.12` S20P profile produces the downstream eMMC layout images:
 
 - `immortalwrt-mediatek-filogic-clx_s20p-initramfs-kernel.bin`
 - `immortalwrt-mediatek-filogic-clx_s20p-squashfs-sysupgrade.bin`

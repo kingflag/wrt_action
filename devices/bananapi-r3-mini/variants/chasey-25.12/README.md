@@ -17,10 +17,11 @@ variant's firmware configuration is in [firmware.config](firmware.config).
 - Device profile: `bananapi_bpi-r3-mini` in
   `target/linux/mediatek/image/filogic.mk`, DTS
   `mt7986a-bananapi-bpi-r3-mini`. No source patch is required.
-- The build config was derived from the S20P chasey config (itself based on
-  chasey-dev's `defconfig/mt7986-ax6000.config`) and switched to the
-  `bananapi_bpi-r3-mini` profile. It keeps the MediaTek vendor Wi-Fi packages
-  (`kmod-mt_wifi`, `kmod-warp`, `kmod-conninfra`) used by this source tree.
+- The build config was derived from the S20P config in `mt798x-25.12` (itself
+  based on `defconfig/mt7986-ax6000.config`, originally from chasey-dev) and
+  switched to the `bananapi_bpi-r3-mini` profile. It keeps the MediaTek vendor
+  Wi-Fi packages (`kmod-mt_wifi`, `kmod-warp`, `kmod-conninfra`) used by this
+  source tree.
 - In-tree U-Boot packages are enabled so the profile's preloader/FIP/GPT
   artifacts can be produced:
   `u-boot-mt7986_bananapi_bpi-r3-mini-emmc` and
@@ -30,7 +31,7 @@ variant's firmware configuration is in [firmware.config](firmware.config).
 
 ## Expected outputs
 
-The `bananapi_bpi-r3-mini` chasey profile produces:
+The `bananapi_bpi-r3-mini` `mt798x-25.12` profile produces:
 
 - `immortalwrt-25.12-mediatek-filogic-bananapi_bpi-r3-mini-squashfs-sysupgrade.itb`
 - `immortalwrt-25.12-mediatek-filogic-bananapi_bpi-r3-mini-initramfs-recovery.itb`
