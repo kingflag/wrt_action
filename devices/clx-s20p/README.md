@@ -19,7 +19,7 @@ firmware variants is in [device.env](device.env).
 
 | `firmware` input | ImmortalWrt / kernel | Source tree | Upstream profile | Variant notes |
 | --- | --- | --- | --- | --- |
-| `chasey-25.12` | 25.12 / Linux 6.12 | `chasey-dev/immortalwrt-mt798x-rebase` | `clx_s20p` | [chasey-25.12](variants/chasey-25.12/README.md) |
+| `chasey-25.12` | 25.12 / Linux 6.12 | `kingflag/immortalwrt` `mt798x-25.12` (rebased from `chasey-dev/immortalwrt-mt798x-rebase`) | `clx_s20p` | [chasey-25.12](variants/chasey-25.12/README.md) |
 | `padavanonly-24.10` | 24.10 / Linux 6.6 | `padavanonly/immortalwrt-mt798x-mtwifi` | `supergateway_s20p` | [padavanonly-24.10](variants/padavanonly-24.10/README.md) |
 
 The 24.10 source identifies this hardware as `supergateway_s20p`; the 25.12

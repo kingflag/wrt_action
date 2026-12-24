@@ -22,8 +22,13 @@ variant's firmware configuration is in [firmware.config](firmware.config).
 
 This profile is based on and modified for this personal fork from:
 
-- `chasey-dev/immortalwrt-mt798x-rebase` branch `25.12`, commit
-  `6b6cb49719cc3ec228ee373fe767ddf48c525a70`
+- `kingflag/immortalwrt` branch `mt798x-25.12`, commit
+  `41149f1d7825c29215ebf79212ea65e089480400` — a rebase of
+  `chasey-dev/immortalwrt-mt798x-rebase` branch `25.12`, commit
+  `475b0929907b2fbc85420efc7ad4fcf588c8fc57`, onto
+  `immortalwrt/immortalwrt` `openwrt-25.12`, commit
+  `8ad73ba681cad9344e94cd4ca2093d681fe28471` (provenance and purpose are recorded
+  in that branch's root `README.md`)
   - Device profile: `clx_s20p` in `target/linux/mediatek/image/filogic-ext.mk`
   - DTS: `mt7986a-clx-s20p.dts`
   - The build config was derived from chasey-dev's `defconfig/mt7986-ax6000.config`

@@ -18,7 +18,7 @@ metadata shared by all firmware variants is in [device.env](device.env).
 
 | `firmware` input | ImmortalWrt / kernel | Source tree | Upstream profile | Variant notes |
 | --- | --- | --- | --- | --- |
-| `chasey-25.12` | 25.12 / Linux 6.12 | `chasey-dev/immortalwrt-mt798x-rebase` | `bananapi_bpi-r3-mini` | [chasey-25.12](variants/chasey-25.12/README.md) |
+| `chasey-25.12` | 25.12 / Linux 6.12 | `kingflag/immortalwrt` `mt798x-25.12` (rebased from `chasey-dev/immortalwrt-mt798x-rebase`) | `bananapi_bpi-r3-mini` | [chasey-25.12](variants/chasey-25.12/README.md) |
 | `padavanonly-24.10` | 24.10 / Linux 6.6 | `padavanonly/immortalwrt-mt798x-mtwifi` | `bananapi_bpi-r3-mini` | [padavanonly-24.10](variants/padavanonly-24.10/README.md) |
 
 Both upstream trees already define the `bananapi_bpi-r3-mini` profile, its DTS
