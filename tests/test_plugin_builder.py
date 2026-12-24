@@ -143,7 +143,7 @@ class CatalogTests(unittest.TestCase):
         catalog = ModuleCatalog.from_directory(root / "plugins" / "modules")
         expected = set(catalog.ids)
         default_files = sorted((root / "devices").glob("*/variants/*/plugins.yml"))
-        self.assertEqual(len(default_files), 4)
+        self.assertEqual(len(default_files), 6)
         for path in default_files:
             relative = path.relative_to(root)
             text = path.read_text(encoding="utf-8")
@@ -189,7 +189,7 @@ class RepositoryLayoutTests(unittest.TestCase):
         for variant in variants:
             env_file = root / "firmwares" / f"{variant}.env"
             self.assertTrue(env_file.is_file(), str(env_file))
-            for device in ("aigo-ags21", "clx-s20p"):
+            for device in ("aigo-ags21", "clx-s20p", "bananapi-r3-mini"):
                 variant_dir = root / "devices" / device / "variants" / variant
                 for name in required:
                     self.assertTrue((variant_dir / name).is_file(), f"{variant_dir / name}")
@@ -199,6 +199,10 @@ class RepositoryLayoutTests(unittest.TestCase):
         self.assertFalse(
             (root / "devices/clx-s20p/variants/padavanonly-24.10/support.patch").exists()
         )
+        for variant in variants:
+            self.assertFalse(
+                (root / f"devices/bananapi-r3-mini/variants/{variant}/support.patch").exists()
+            )
 
 
 class ConfigTests(unittest.TestCase):

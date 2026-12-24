@@ -1,0 +1,12 @@
+TARGET_DEVICE_mediatek_filogic_DEVICE_bananapi_bpi-r3-mini
+TARGET_ROOTFS_INITRAMFS
+TARGET_ROOTFS_SQUASHFS
+PACKAGE_luci
+PACKAGE_kmod-mt_wifi
+PACKAGE_kmod-warp
+PACKAGE_kmod-conninfra
+PACKAGE_wifi-dats
+PACKAGE_mtwifi-cfg-ucode
+PACKAGE_luci-app-mtwifi-cfg
+PACKAGE_u-boot-mt7986_bananapi_bpi-r3-mini-emmc
+PACKAGE_u-boot-mt7986_bananapi_bpi-r3-mini-snand

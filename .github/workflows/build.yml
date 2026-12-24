@@ -13,6 +13,7 @@ on:
         options:
           - aigo-ags21
           - clx-s20p
+          - bananapi-r3-mini
       firmware:
         description: Firmware source/version (chasey-25.12 = Linux 6.12; padavanonly-24.10 = Linux 6.6)
         required: true
@@ -22,7 +23,7 @@ on:
           - chasey-25.12
           - padavanonly-24.10
       build_friendly_uboot:
-        description: Also build Yuzhii bl-mt798x-dhcpd FIP and BL2
+        description: Also build Yuzhii bl-mt798x-dhcpd FIP and BL2 (devices with UBOOT_ENABLED=false always skip it)
         required: false
         default: true
         type: boolean
@@ -104,12 +105,6 @@ jobs:
           : "${FIRMWARE_REPO:?firmware env must define FIRMWARE_REPO}"
           : "${FIRMWARE_BRANCH:?firmware env must define FIRMWARE_BRANCH}"
           : "${FIRMWARE_REF:?firmware env must define FIRMWARE_REF}"
-          : "${UBOOT_SOURCE_REPO:?device.env must define UBOOT_SOURCE_REPO}"
-          : "${UBOOT_BOARD:?device.env must define UBOOT_BOARD}"
-          : "${UBOOT_SOC:?device.env must define UBOOT_SOC}"
-          : "${UBOOT_VERSION:?device.env must define UBOOT_VERSION}"
-          : "${UBOOT_VARIANT:?device.env must define UBOOT_VARIANT}"
-          : "${UBOOT_FSTHEME:?device.env must define UBOOT_FSTHEME}"
 
           if [[ ! "$FIRMWARE_VERSION" =~ ^[0-9]+\.[0-9]+$ || ! "$KERNEL_VERSION" =~ ^[0-9]+\.[0-9]+$ ]]; then
             echo "::error title=Invalid firmware version::FIRMWARE_VERSION and KERNEL_VERSION must look like 25.12 and 6.12."
@@ -124,26 +119,50 @@ jobs:
             exit 1
           fi
           FIRMWARE_CONFIG="${variant_profile}/firmware.config"
-          if [[ ! "$UBOOT_BOARD" =~ ^[a-z0-9_.-]+$ || ! "$UBOOT_SOC" =~ ^mt79[0-9]{2}$ ]]; then
-            echo "::error title=Invalid U-Boot target::${UBOOT_BOARD}/${UBOOT_SOC}"
-            exit 1
-          fi
-          case "$UBOOT_VERSION" in
-            2025|SP1|SP2) ;;
-            *) echo "::error title=Invalid U-Boot version::${UBOOT_VERSION}"; exit 1 ;;
-          esac
-          case "$UBOOT_VARIANT" in
-            default|ubootmod|nonmbm|openwrt) ;;
-            *) echo "::error title=Invalid U-Boot variant::${UBOOT_VARIANT}"; exit 1 ;;
-          esac
-          case "$UBOOT_FSTHEME" in
-            bootstrap|gl|mtk) ;;
-            *) echo "::error title=Invalid failsafe theme::${UBOOT_FSTHEME}"; exit 1 ;;
+
+          # A device can opt out of the optional Yuzhii U-Boot with
+          # UBOOT_ENABLED="false" in device.env (for example when the upstream
+          # profile already ships its own preloader/FIP/GPT images).
+          UBOOT_ENABLED="${UBOOT_ENABLED:-true}"
+          case "${UBOOT_ENABLED,,}" in
+            true|false) ;;
+            *) echo "::error title=Invalid device U-Boot flag::UBOOT_ENABLED=${UBOOT_ENABLED}"; exit 1 ;;
           esac
           case "${BUILD_FRIENDLY_UBOOT,,}" in
             true|false) ;;
             *) echo "::error title=Invalid boolean::build_friendly_uboot=${BUILD_FRIENDLY_UBOOT}"; exit 1 ;;
           esac
+          UBOOT_BUILD=false
+          if [[ "${BUILD_FRIENDLY_UBOOT,,}" == "true" && "${UBOOT_ENABLED,,}" == "true" ]]; then
+            UBOOT_BUILD=true
+          elif [[ "${BUILD_FRIENDLY_UBOOT,,}" == "true" ]]; then
+            echo "::notice title=Friendly U-Boot skipped::${DEVICE} sets UBOOT_ENABLED=false; its in-tree preloader/FIP images are bundled instead."
+          fi
+
+          if [[ "$UBOOT_BUILD" == "true" ]]; then
+            : "${UBOOT_SOURCE_REPO:?device.env must define UBOOT_SOURCE_REPO}"
+            : "${UBOOT_BOARD:?device.env must define UBOOT_BOARD}"
+            : "${UBOOT_SOC:?device.env must define UBOOT_SOC}"
+            : "${UBOOT_VERSION:?device.env must define UBOOT_VERSION}"
+            : "${UBOOT_VARIANT:?device.env must define UBOOT_VARIANT}"
+            : "${UBOOT_FSTHEME:?device.env must define UBOOT_FSTHEME}"
+            if [[ ! "$UBOOT_BOARD" =~ ^[a-z0-9_.-]+$ || ! "$UBOOT_SOC" =~ ^mt79[0-9]{2}$ ]]; then
+              echo "::error title=Invalid U-Boot target::${UBOOT_BOARD}/${UBOOT_SOC}"
+              exit 1
+            fi
+            case "$UBOOT_VERSION" in
+              2025|SP1|SP2) ;;
+              *) echo "::error title=Invalid U-Boot version::${UBOOT_VERSION}"; exit 1 ;;
+            esac
+            case "$UBOOT_VARIANT" in
+              default|ubootmod|nonmbm|openwrt) ;;
+              *) echo "::error title=Invalid U-Boot variant::${UBOOT_VARIANT}"; exit 1 ;;
+            esac
+            case "$UBOOT_FSTHEME" in
+              bootstrap|gl|mtk) ;;
+              *) echo "::error title=Invalid failsafe theme::${UBOOT_FSTHEME}"; exit 1 ;;
+            esac
+          fi
 
           uboot_dir="third_party/bl-mt798x-dhcpd"
           if [[ ! -e "$uboot_dir/.git" ]]; then
@@ -166,13 +185,15 @@ jobs:
             echo "FIRMWARE_BRANCH=$FIRMWARE_BRANCH"
             echo "FIRMWARE_REF=$FIRMWARE_REF"
             echo "FIRMWARE_CONFIG=$FIRMWARE_CONFIG"
-            echo "UBOOT_SOURCE_REPO=$UBOOT_SOURCE_REPO"
+            echo "UBOOT_ENABLED=$UBOOT_ENABLED"
+            echo "UBOOT_BUILD=$UBOOT_BUILD"
+            echo "UBOOT_SOURCE_REPO=${UBOOT_SOURCE_REPO:-}"
             echo "UBOOT_SOURCE_SHA=$uboot_sha"
-            echo "UBOOT_BOARD=$UBOOT_BOARD"
-            echo "UBOOT_SOC=$UBOOT_SOC"
-            echo "UBOOT_VERSION=$UBOOT_VERSION"
-            echo "UBOOT_VARIANT=$UBOOT_VARIANT"
-            echo "UBOOT_FSTHEME=$UBOOT_FSTHEME"
+            echo "UBOOT_BOARD=${UBOOT_BOARD:-}"
+            echo "UBOOT_SOC=${UBOOT_SOC:-}"
+            echo "UBOOT_VERSION=${UBOOT_VERSION:-}"
+            echo "UBOOT_VARIANT=${UBOOT_VARIANT:-}"
+            echo "UBOOT_FSTHEME=${UBOOT_FSTHEME:-}"
             echo "DEVICE_DIR=$GITHUB_WORKSPACE/$profile"
             echo "VARIANT_DIR=$GITHUB_WORKSPACE/$variant_profile"
             echo "FIRMWARE_ENV_FILE=$GITHUB_WORKSPACE/$firmware_file"
@@ -185,9 +206,11 @@ jobs:
             echo "- Device: **${DEVICE_NAME}** (\`${DEVICE}\`)"
             echo "- Firmware variant: **${FIRMWARE_VARIANT}** (ImmortalWrt ${FIRMWARE_VERSION}, Linux ${KERNEL_VERSION})"
             echo "- Firmware: \`${FIRMWARE_REPO}\` branch \`${FIRMWARE_BRANCH}\` @ \`${FIRMWARE_REF}\`"
-            echo "- Friendly U-Boot: ${BUILD_FRIENDLY_UBOOT}"
-            echo "- U-Boot source: \`${UBOOT_SOURCE_REPO}\` @ \`${uboot_sha}\`"
-            echo "- U-Boot board: \`${UBOOT_BOARD}\` / \`${UBOOT_SOC}\` / \`${UBOOT_VERSION}\`"
+            echo "- Friendly U-Boot: built=${UBOOT_BUILD} (requested=${BUILD_FRIENDLY_UBOOT}, device supported=${UBOOT_ENABLED})"
+            if [[ "$UBOOT_BUILD" == "true" ]]; then
+              echo "- U-Boot source: \`${UBOOT_SOURCE_REPO}\` @ \`${uboot_sha}\`"
+              echo "- U-Boot board: \`${UBOOT_BOARD}\` / \`${UBOOT_SOC}\` / \`${UBOOT_VERSION}\`"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check runner resources
@@ -246,7 +269,7 @@ jobs:
             --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Build Yuzhii bl-mt798x-dhcpd U-Boot
-        if: ${{ inputs.build_friendly_uboot }}
+        if: ${{ env.UBOOT_BUILD == 'true' }}
         run: |
           set -euo pipefail
           sudo mkdir -p /workdir
@@ -398,7 +421,7 @@ jobs:
             --plan "$PLUGIN_PLAN" \
             --output dist/plugins-manifest.json
 
-          if [[ "${BUILD_FRIENDLY_UBOOT,,}" == "true" ]]; then
+          if [[ "${UBOOT_BUILD:-false}" == "true" ]]; then
             [[ "${UBOOT_BUILT:-false}" == "true" ]] || {
               echo "::error title=Missing U-Boot::Friendly U-Boot was requested but not built"
               exit 1
@@ -414,6 +437,18 @@ jobs:
             echo "RELEASE_TAG=$release_tag"
             echo "ARTIFACT_NAME=$artifact_name"
           } >> "$GITHUB_ENV"
+
+          uboot_details=""
+          if [[ "${UBOOT_BUILD:-false}" == "true" ]]; then
+            uboot_details="$(printf '%s\n' \
+              "uboot_repository=https://github.com/${UBOOT_SOURCE_REPO}" \
+              "uboot_source_commit=${UBOOT_SOURCE_SHA}" \
+              "uboot_board=${UBOOT_BOARD}" \
+              "uboot_soc=${UBOOT_SOC}" \
+              "uboot_version=${UBOOT_VERSION}" \
+              "uboot_variant=${UBOOT_VARIANT}" \
+              "uboot_failsafe_theme=${UBOOT_FSTHEME}")"
+          fi
 
           cat > dist/build-info.txt <<EOF
           kind=${FIRMWARE_VARIANT}-firmware
@@ -431,14 +466,9 @@ jobs:
           plugin_modules=${PLUGIN_MODULES_LABEL}
           plugin_source_count=${PLUGIN_SOURCE_COUNT}
           plugin_manifest=plugins-manifest.json
-          uboot_included=${BUILD_FRIENDLY_UBOOT}
-          uboot_repository=https://github.com/${UBOOT_SOURCE_REPO}
-          uboot_source_commit=${UBOOT_SOURCE_SHA}
-          uboot_board=${UBOOT_BOARD}
-          uboot_soc=${UBOOT_SOC}
-          uboot_version=${UBOOT_VERSION}
-          uboot_variant=${UBOOT_VARIANT}
-          uboot_failsafe_theme=${UBOOT_FSTHEME}
+          uboot_included=${UBOOT_BUILD}
+          uboot_supported=${UBOOT_ENABLED}
+          ${uboot_details}
           build_time=${build_time}
           workflow_run=https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}
           release_tag=${release_tag}
@@ -468,17 +498,22 @@ jobs:
         run: |
           set -euo pipefail
           notes="$RUNNER_TEMP/release-notes.md"
+          if [[ "${UBOOT_BUILD:-false}" == "true" ]]; then
+            uboot_note="- Friendly U-Boot/ATF: Yuzhii0718/bl-mt798x-dhcpd commit ${UBOOT_SOURCE_SHA}"
+          else
+            uboot_note="- Friendly U-Boot/ATF: not included for this device (its in-tree preloader/FIP images are bundled instead)"
+          fi
           cat > "$notes" <<EOF
           # ${DEVICE_NAME} firmware
 
           Build recipes are based on and modified for the following upstream projects:
 
           - Firmware: ${FIRMWARE_REPO} branch ${FIRMWARE_BRANCH}, commit ${FIRMWARE_SOURCE_SHA}
-          - Friendly U-Boot/ATF: Yuzhii0718/bl-mt798x-dhcpd commit ${UBOOT_SOURCE_SHA}
+          ${uboot_note}
 
           Device: ${DEVICE_NAME} (${DEVICE})
           Firmware variant: ${FIRMWARE_VARIANT} (ImmortalWrt ${FIRMWARE_VERSION}, Linux ${KERNEL_VERSION})
-          Friendly U-Boot included: ${BUILD_FRIENDLY_UBOOT}
+          Friendly U-Boot included: ${UBOOT_BUILD}
           Plugin selection mode: ${PLUGIN_SELECTION_MODE}
           Optional plugin modules: ${PLUGIN_MODULES_LABEL}
           Firmware packages include MediaTek Wi-Fi from the selected downstream source.
@@ -493,8 +528,8 @@ jobs:
           https://github.com/${GITHUB_REPOSITORY}/blob/main/devices/${DEVICE}/variants/${FIRMWARE_VARIANT}/README.md
 
           The release contains the firmware images, selected firmware source metadata,
-          plugins-manifest.json and, when enabled, the Yuzhii FIP and BL2 images,
-          build-info.txt and SHA256SUMS.
+          plugins-manifest.json and, when built for the device, the Yuzhii FIP and BL2
+          images, build-info.txt and SHA256SUMS.
           EOF
 
           gh release create "$RELEASE_TAG" /workdir/openwrt/dist/* \

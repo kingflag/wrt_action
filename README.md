@@ -1,18 +1,19 @@
 # wrt_action
 
 A small personal GitHub Actions build repository for MediaTek MT798x routers.
-It builds two devices, each with two pinned firmware variants, plus an optional
-friendly U-Boot from one pinned subproject:
+It builds three devices, each with two pinned firmware variants, plus an
+optional friendly U-Boot from one pinned subproject:
 
-| Device id | Device | U-Boot board |
+| Device id | Device | Friendly U-Boot |
 | --- | --- | --- |
-| `aigo-ags21` | Aigo AGS21 | `aigo_s21` |
-| `clx-s20p` | CLX S20P | `clx_s20` |
+| `aigo-ags21` | Aigo AGS21 | `aigo_s21` (Yuzhii `bl-mt798x-dhcpd`) |
+| `clx-s20p` | CLX S20P | `clx_s20` (Yuzhii `bl-mt798x-dhcpd`) |
+| `bananapi-r3-mini` | Bananapi BPI-R3 Mini | not used (`UBOOT_ENABLED="false"`, in-tree preloader/FIP images) |
 
-| `firmware` input | ImmortalWrt | Kernel | Firmware source | Branch | AGS21 / S20P profile |
+| `firmware` input | ImmortalWrt | Kernel | Firmware source | Branch | AGS21 / S20P / R3 Mini profile |
 | --- | --- | --- | --- | --- | --- |
-| `chasey-25.12` (default) | 25.12 | Linux 6.12.118 | `chasey-dev/immortalwrt-mt798x-rebase` | `25.12` | `aigo_ags21` / `clx_s20p` |
-| `padavanonly-24.10` | 24.10 | Linux 6.6.133 | `padavanonly/immortalwrt-mt798x-mtwifi` | `openwrt-24.10-6.6` | patched `aigo_ags21` / `supergateway_s20p` |
+| `chasey-25.12` (default) | 25.12 | Linux 6.12.118 | `chasey-dev/immortalwrt-mt798x-rebase` | `25.12` | `aigo_ags21` / `clx_s20p` / `bananapi_bpi-r3-mini` |
+| `padavanonly-24.10` | 24.10 | Linux 6.6.133 | `padavanonly/immortalwrt-mt798x-mtwifi` | `openwrt-24.10-6.6` | patched `aigo_ags21` / `supergateway_s20p` / `bananapi_bpi-r3-mini` |
 
 This is a personal-fork build, not an official ImmortalWrt distribution.
 
@@ -77,17 +78,19 @@ third_party/bl-mt798x-dhcpd/            Pinned Git submodule (Yuzhii U-Boot/ATF)
 
 Available variants:
 
-- `chasey-25.12` for both devices
-- `padavanonly-24.10` for both devices
+- `chasey-25.12` for all supported devices
+- `padavanonly-24.10` for all supported devices
 
 ## Building
 
 1. Open the repository's **Actions** tab.
 2. Select **Build Firmware** and click **Run workflow**.
-3. Choose `device`: `aigo-ags21` (default) or `clx-s20p`.
+3. Choose `device`: `aigo-ags21` (default), `clx-s20p` or `bananapi-r3-mini`.
 4. Choose `firmware`: `chasey-25.12` (default) or `padavanonly-24.10`.
 5. Keep `build_friendly_uboot` enabled (default) to produce the Yuzhii FIP and
-   BL2 together with the firmware.
+   BL2 together with the firmware. Devices whose `device.env` sets
+   `UBOOT_ENABLED="false"` (currently `bananapi-r3-mini`) always skip that
+   build and bundle their own in-tree preloader/FIP/GPT images instead.
 6. `plugins` defaults to `default`, which reads that variant's `plugins.yml`
    (currently all 19 modules for every variant). Enter `none` for a firmware
    with no optional modules, or enter comma-separated IDs such as
@@ -126,8 +129,15 @@ The flat bundle contains:
     `*aigo_ags21-squashfs-sysupgrade.bin`
   - `padavanonly-24.10` S20P: `*supergateway_s20p-initramfs-kernel.bin`,
     `*supergateway_s20p-squashfs-sysupgrade.bin`
-- When enabled, one friendly U-Boot `fip-mt798x_*.bin` and matching
-  `bl2-mt798x_*.img` from `Yuzhii0718/bl-mt798x-dhcpd`
+  - `chasey-25.12` and `padavanonly-24.10` R3 Mini:
+    `*bpi-r3-mini-squashfs-sysupgrade.itb`,
+    `*bpi-r3-mini-initramfs-recovery.itb`,
+    `*bpi-r3-mini-emmc-gpt.bin`, `*bpi-r3-mini-emmc-preloader.bin`,
+    `*bpi-r3-mini-emmc-bl31-uboot.fip`, `*bpi-r3-mini-snand-factory.bin`,
+    `*bpi-r3-mini-snand-preloader.bin`, `*bpi-r3-mini-snand-bl31-uboot.fip`
+- When enabled (and not disabled by the device's `UBOOT_ENABLED="false"`), one
+  friendly U-Boot `fip-mt798x_*.bin` and matching `bl2-mt798x_*.img` from
+  `Yuzhii0718/bl-mt798x-dhcpd`
 - `build-info.txt`: firmware variant/version/kernel, both source repositories
   and commits, device, U-Boot settings, whether a variant patch was applied,
   optional plugin IDs/source count, build time, workflow run and release tag
@@ -152,6 +162,9 @@ profile identifiers; do not treat their images as interchangeable.
 - [CLX S20P](devices/clx-s20p/README.md)
   - [chasey-25.12](devices/clx-s20p/variants/chasey-25.12/README.md)
   - [padavanonly-24.10](devices/clx-s20p/variants/padavanonly-24.10/README.md)
+- [Bananapi BPI-R3 Mini](devices/bananapi-r3-mini/README.md)
+  - [chasey-25.12](devices/bananapi-r3-mini/variants/chasey-25.12/README.md)
+  - [padavanonly-24.10](devices/bananapi-r3-mini/variants/padavanonly-24.10/README.md)
 
 Read the device and variant notes before flashing. Switching boot layout or
 source line can require a full backup and recovery path; always keep UART or
