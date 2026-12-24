@@ -28,7 +28,7 @@ this build** from these projects:
    - Rebased onto: `immortalwrt/immortalwrt` `openwrt-25.12`,
      `8ad73ba681cad9344e94cd4ca2093d681fe28471`
    - Used via pinned branch/commit: `kingflag/immortalwrt` branch
-     `mt798x-25.12`, commit `41149f1d7825c29215ebf79212ea65e089480400`
+     `mt798x-25.12`, commit `f5fe62b9cfb5c42205524b5e3f7708d4be6ce19c`
    - Provenance and purpose are documented in the root `README.md` of that
      branch; the branch carries chasey-dev's MTK OpenWrt Feeds vendor-Wi-Fi
      stack and MT798x device support on top of the official ImmortalWrt tree.
