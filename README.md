@@ -113,16 +113,18 @@ Available variants:
 4. Choose `firmware`: `chasey-25.12` (default), `padavanonly-24.10` or
    `official-24.10` (official ImmortalWrt 24.10, available only for
    `bananapi-r3-mini`).
-5. Keep `build_friendly_uboot` enabled (default) to produce the Yuzhii FIP and
+5. Choose `runner`: `self-hosted` (default, dedicated WSL2 runner) or
+   `ubuntu-24.04` (GitHub-hosted).
+6. Keep `build_friendly_uboot` enabled (default) to produce the Yuzhii FIP and
    BL2 together with the firmware. Devices whose `device.env` sets
    `UBOOT_ENABLED="false"` (currently `bananapi-r3-mini`) always skip that
    build and bundle their own in-tree preloader/FIP/GPT images instead.
-6. `plugins` defaults to `default`, which reads that variant's `plugins.yml`
+7. `plugins` defaults to `default`, which reads that variant's `plugins.yml`
    (currently all 19 modules for every variant). Enter `none` for a firmware
    with no optional modules, or enter comma-separated IDs such as
    `ttyd,diskman` to override the selection. See the
    [plugin module guide](plugins/README.md).
-7. Wait for the run to finish, or use the firmware Release created at the end.
+8. Wait for the run to finish, or use the firmware Release created at the end.
 
 The default build adds the selected variant's modules and fetches only their
 pinned third-party source trees. It copies the variant `.config`, applies its
@@ -131,20 +133,23 @@ package options and runs `make defconfig` / `make`. If
 pinned source checkout before configuration. There are no monolithic
 `diy-part` scripts.
 
-### Self-hosted runner
+### Runner selection and caches
 
-Builds run on the dedicated WSL2 Ubuntu 24.04 runner with the standard labels
-`self-hosted`, `Linux` and `X64`:
+The `runner` input selects the job's `runs-on` target:
 
-```yaml
-runs-on: [self-hosted, Linux, X64]
-```
+| `runner` | Actual runner | Setup | Build jobs |
+| --- | --- | --- | ---: |
+| `self-hosted` (default) | Dedicated WSL2 Ubuntu 24.04 runner (`self-hosted` label) | Verify preinstalled tools; no sudo | 8 |
+| `ubuntu-24.04` | GitHub-hosted runner | Clean workspace and install dependencies automatically | 4 |
 
-The runner user does not need sudo. The workflow only verifies that the build
-tools are already installed and never runs the GitHub-hosted cleanup or APT
-setup steps on the local machine. Required tools include the ImmortalWrt
-build dependencies, `gcc-aarch64-linux-gnu`, `qemu-aarch64-static`,
-`python3-yaml`, `gh`, `git` and `make`.
+Both options run the same firmware/profile/plugin logic and produce the same
+bundle. The setup step is selected by GitHub's `runner.environment` context,
+so the destructive GitHub-hosted cleanup and APT installation are skipped on
+the local runner.
+
+The self-hosted runner user does not need sudo. Its preinstalled tools
+include the ImmortalWrt build dependencies, `gcc-aarch64-linux-gnu`,
+`qemu-aarch64-static`, `python3-yaml`, `gh`, `git` and `make`.
 
 The persistent cache is kept outside the checked-out repository:
 
@@ -154,12 +159,14 @@ $RUNNER_WORKSPACE/wrt_action-build-cache/<device>/<firmware>/
   uboot-dist/       freshly built Yuzhii FIP/BL2, if enabled
 ```
 
-When the same device and firmware variant is rebuilt at the same pinned
-commit, the OpenWrt tree and its downloaded/compiled caches are reused; the
-device support patch is detected as already applied. If the pinned commit
-changes, the incompatible source/build tree is recreated. Local builds use
-`BUILD_JOBS=8` to stay within the WSL memory limit. `actions/checkout` only
-cleans the repository workspace, not this sibling cache directory.
+On the self-hosted runner, when the same device and firmware variant is rebuilt
+at the same pinned commit, the OpenWrt tree and its downloaded/compiled caches
+are reused; the device support patch is detected as already applied. If the
+pinned commit changes, the incompatible source/build tree is recreated. Local
+builds use `BUILD_JOBS=8` to stay within the WSL memory limit.
+`actions/checkout` only cleans the repository workspace, not this sibling
+cache directory. A GitHub-hosted job starts with a fresh empty cache on every
+run.
 
 ## Output bundle
 
