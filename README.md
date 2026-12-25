@@ -125,11 +125,41 @@ Available variants:
 7. Wait for the run to finish, or use the firmware Release created at the end.
 
 The default build adds the selected variant's modules and fetches only their
-pinned third-party source trees into the throwaway build tree. It copies the
-variant `.config`, applies its package options and runs `make defconfig` /
-`make`. If `variants/<variant>/support.patch` exists it is checked and applied
-to the fresh, pinned source checkout before configuration. There are no
-monolithic `diy-part` scripts.
+pinned third-party source trees. It copies the variant `.config`, applies its
+package options and runs `make defconfig` / `make`. If
+`variants/<variant>/support.patch` exists it is checked and applied to the
+pinned source checkout before configuration. There are no monolithic
+`diy-part` scripts.
+
+### Self-hosted runner
+
+Builds run on the dedicated WSL2 Ubuntu 24.04 runner with the standard labels
+`self-hosted`, `Linux` and `X64`:
+
+```yaml
+runs-on: [self-hosted, Linux, X64]
+```
+
+The runner user does not need sudo. The workflow only verifies that the build
+tools are already installed and never runs the GitHub-hosted cleanup or APT
+setup steps on the local machine. Required tools include the ImmortalWrt
+build dependencies, `gcc-aarch64-linux-gnu`, `qemu-aarch64-static`,
+`python3-yaml`, `gh`, `git` and `make`.
+
+The persistent cache is kept outside the checked-out repository:
+
+```text
+$RUNNER_WORKSPACE/wrt_action-build-cache/<device>/<firmware>/
+  openwrt/          source + dl/ + build_dir/ + staging_dir/
+  uboot-dist/       freshly built Yuzhii FIP/BL2, if enabled
+```
+
+When the same device and firmware variant is rebuilt at the same pinned
+commit, the OpenWrt tree and its downloaded/compiled caches are reused; the
+device support patch is detected as already applied. If the pinned commit
+changes, the incompatible source/build tree is recreated. Local builds use
+`BUILD_JOBS=8` to stay within the WSL memory limit. `actions/checkout` only
+cleans the repository workspace, not this sibling cache directory.
 
 ## Output bundle
 
