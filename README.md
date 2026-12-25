@@ -1,8 +1,8 @@
 # wrt_action
 
 A small personal GitHub Actions build repository for MediaTek MT798x routers.
-It builds three devices with pinned downstream firmware variants (the Bananapi
-BPI-R3 Mini also has an official ImmortalWrt 24.10 variant), plus an optional
+It builds three devices with pinned firmware variants (the Bananapi BPI-R3 Mini
+also has official ImmortalWrt 24.10 and 25.12 variants), plus an optional
 friendly U-Boot from one pinned subproject:
 
 | Device id | Device | Friendly U-Boot |
@@ -16,6 +16,7 @@ friendly U-Boot from one pinned subproject:
 | `chasey-25.12` (default) | 25.12 | Linux 6.12.118 | `kingflag/immortalwrt` | `mt798x-25.12` | `aigo_ags21` / `clx_s20p` / `bananapi_bpi-r3-mini` |
 | `padavanonly-24.10` | 24.10 | Linux 6.6.133 | `padavanonly/immortalwrt-mt798x-mtwifi` | `openwrt-24.10-6.6` | patched `aigo_ags21` / `supergateway_s20p` / `bananapi_bpi-r3-mini` |
 | `official-24.10` (BPI-R3 Mini only) | 24.10 | Linux 6.6 | `immortalwrt/immortalwrt` | `openwrt-24.10` | — / — / `bananapi_bpi-r3-mini` |
+| `official-25.12` (BPI-R3 Mini only) | 25.12 | Linux 6.12.122 | `immortalwrt/immortalwrt` | `openwrt-25.12` | — / — / `bananapi_bpi-r3-mini` |
 
 This is a personal-fork build, not an official ImmortalWrt distribution.
 
@@ -25,11 +26,14 @@ This repository's configuration and workflow are **based on and modified for
 this build** from these projects:
 
 1. **[immortalwrt/immortalwrt](https://github.com/immortalwrt/immortalwrt)** —
-   branch `openwrt-24.10`
-   - Pinned commit: `dddb32150f89291c0b68e58dfdf098bfee0691fa`
+   branches `openwrt-24.10` and `openwrt-25.12`
+   - 24.10 pinned commit: `dddb32150f89291c0b68e58dfdf098bfee0691fa`
    - Used as the `official-24.10` firmware source for the Bananapi BPI-R3 Mini:
      upstream Linux, DTS, device profile, boot-chain packages and the in-tree
      mainline MT76 Wi-Fi stack (not the MediaTek vendor Wi-Fi driver).
+   - 25.12 pinned commit: `8ad73ba681cad9344e94cd4ca2093d681fe28471`
+   - Used by the BPI-R3 Mini `official-25.12` variant: Linux 6.12.122 with the
+     same official mainline MT76 Wi-Fi stack and in-tree boot chain.
 2. **[kingflag/immortalwrt](https://github.com/kingflag/immortalwrt)** — branch `mt798x-25.12`
    - Pinned commit: `f5fe62b9cfb5c42205524b5e3f7708d4be6ce19c`
    - Used as the 25.12 / Linux 6.12 firmware source: Linux, DTS, device
@@ -74,8 +78,8 @@ The original projects retain their own copyrights and licenses. The
 `chasey-25.12` and `padavanonly-24.10` sources are downstream MediaTek
 vendor-Wi-Fi trees; their Wi-Fi driver packages are proprietary/restricted and
 are not intended for an upstream ImmortalWrt submission. The `official-24.10`
-variant stays on official ImmortalWrt's mainline MT76 Wi-Fi stack. Review the
-upstream license files.
+and `official-25.12` variants stay on official ImmortalWrt's mainline MT76
+Wi-Fi stack. Review the upstream license files.
 
 ## Repository layout
 
@@ -104,6 +108,7 @@ Available variants:
 - `chasey-25.12` for all supported devices
 - `padavanonly-24.10` for all supported devices
 - `official-24.10` for `bananapi-r3-mini` only (official ImmortalWrt 24.10)
+- `official-25.12` for `bananapi-r3-mini` only (official ImmortalWrt 25.12)
 
 ## Building
 
@@ -111,8 +116,8 @@ Available variants:
 2. Select **Build Firmware** and click **Run workflow**.
 3. Choose `device`: `aigo-ags21` (default), `clx-s20p` or `bananapi-r3-mini`.
 4. Choose `firmware`: `chasey-25.12` (default), `padavanonly-24.10` or
-   `official-24.10` (official ImmortalWrt 24.10, available only for
-   `bananapi-r3-mini`).
+   `official-24.10` / `official-25.12` (official ImmortalWrt, available only
+   for `bananapi-r3-mini`).
 5. Choose `runner`: `self-hosted` (default, dedicated WSL2 runner) or
    `ubuntu-24.04` (GitHub-hosted).
 6. Keep `build_friendly_uboot` enabled (default) to produce the Yuzhii FIP and
@@ -192,7 +197,8 @@ The flat bundle contains:
     `*aigo_ags21-squashfs-sysupgrade.bin`
   - `padavanonly-24.10` S20P: `*supergateway_s20p-initramfs-kernel.bin`,
     `*supergateway_s20p-squashfs-sysupgrade.bin`
-  - `chasey-25.12`, `padavanonly-24.10` and `official-24.10` R3 Mini:
+  - `chasey-25.12`, `padavanonly-24.10`, `official-24.10` and
+    `official-25.12` R3 Mini:
     `*bpi-r3-mini-squashfs-sysupgrade.itb`,
     `*bpi-r3-mini-initramfs-recovery.itb`,
     `*bpi-r3-mini-emmc-gpt.bin`, `*bpi-r3-mini-emmc-preloader.bin`,
@@ -229,6 +235,7 @@ profile identifiers; do not treat their images as interchangeable.
   - [chasey-25.12](devices/bananapi-r3-mini/variants/chasey-25.12/README.md)
   - [padavanonly-24.10](devices/bananapi-r3-mini/variants/padavanonly-24.10/README.md)
   - [official-24.10](devices/bananapi-r3-mini/variants/official-24.10/README.md)
+  - [official-25.12](devices/bananapi-r3-mini/variants/official-25.12/README.md)
 
 Read the device and variant notes before flashing. Switching boot layout or
 source line can require a full backup and recovery path; always keep UART or
@@ -238,9 +245,9 @@ MaskROM recovery available.
 
 - Shared firmware source: update the corresponding
   `firmwares/<variant>.env`, then re-check every consuming device's variant
-  config and artifacts. `official-24.10` currently has one consumer (BPI-R3
-  Mini); `chasey-25.12` and `padavanonly-24.10` are shared by all three
-  devices.
+  config and artifacts. `official-24.10` and `official-25.12` each currently
+  have one consumer (BPI-R3 Mini); `chasey-25.12` and `padavanonly-24.10` are
+  shared by all three devices.
 - Device-specific source changes: update `devices/<device>/variants/<variant>/`
   and verify any `support.patch` against the new pinned commit.
 - Friendly U-Boot: update the submodule to the new commit and update the commit

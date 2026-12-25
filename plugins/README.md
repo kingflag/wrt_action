@@ -3,7 +3,8 @@
 Each device + firmware variant has its own default module list in
 `devices/<device>/variants/<variant>/plugins.yml`. All current lists
 (`chasey-25.12` and `padavanonly-24.10` for all three devices, plus
-`official-24.10` for the BPI-R3 Mini) contain all 19 modules. The workflow's `plugins` input defaults to `default`, which reads the
+`official-24.10` and `official-25.12` for the BPI-R3 Mini) contain all 19
+modules. The workflow's `plugins` input defaults to `default`, which reads the
 selected variant's file; `none` produces firmware with no optional modules.
 Selecting a third-party module fetches its declared source repository at a
 pinned full commit.

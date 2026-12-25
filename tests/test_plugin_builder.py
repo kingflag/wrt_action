@@ -143,7 +143,7 @@ class CatalogTests(unittest.TestCase):
         catalog = ModuleCatalog.from_directory(root / "plugins" / "modules")
         expected = set(catalog.ids)
         default_files = sorted((root / "devices").glob("*/variants/*/plugins.yml"))
-        self.assertEqual(len(default_files), 7)
+        self.assertEqual(len(default_files), 8)
         for path in default_files:
             relative = path.relative_to(root)
             text = path.read_text(encoding="utf-8")
@@ -181,7 +181,7 @@ class RepositoryLayoutTests(unittest.TestCase):
         variants_by_device = {
             "aigo-ags21": ("chasey-25.12", "padavanonly-24.10"),
             "clx-s20p": ("chasey-25.12", "padavanonly-24.10"),
-            "bananapi-r3-mini": ("chasey-25.12", "padavanonly-24.10", "official-24.10"),
+            "bananapi-r3-mini": ("chasey-25.12", "padavanonly-24.10", "official-24.10", "official-25.12"),
         }
         required = (
             "firmware.config",

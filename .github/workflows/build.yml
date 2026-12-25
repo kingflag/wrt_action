@@ -15,7 +15,7 @@ on:
           - clx-s20p
           - bananapi-r3-mini
       firmware:
-        description: Firmware source/version (chasey-25.12 = Linux 6.12; padavanonly-24.10 = Linux 6.6; official-24.10 = official ImmortalWrt, BPI-R3 Mini only)
+        description: Firmware source/version (chasey-25.12 = Linux 6.12; padavanonly-24.10 = Linux 6.6; official-24.10 and official-25.12 = official ImmortalWrt, BPI-R3 Mini only)
         required: true
         default: chasey-25.12
         type: choice
@@ -23,6 +23,7 @@ on:
           - chasey-25.12
           - padavanonly-24.10
           - official-24.10
+          - official-25.12
       build_friendly_uboot:
         description: Also build Yuzhii bl-mt798x-dhcpd FIP and BL2 (devices with UBOOT_ENABLED=false always skip it)
         required: false

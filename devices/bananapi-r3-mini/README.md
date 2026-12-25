@@ -21,8 +21,9 @@ metadata shared by all firmware variants is in [device.env](device.env).
 | `chasey-25.12` | 25.12 / Linux 6.12 | `kingflag/immortalwrt` `mt798x-25.12` (rebased from `chasey-dev/immortalwrt-mt798x-rebase`) | `bananapi_bpi-r3-mini` | [chasey-25.12](variants/chasey-25.12/README.md) |
 | `padavanonly-24.10` | 24.10 / Linux 6.6 | `padavanonly/immortalwrt-mt798x-mtwifi` | `bananapi_bpi-r3-mini` | [padavanonly-24.10](variants/padavanonly-24.10/README.md) |
 | `official-24.10` | 24.10 / Linux 6.6 | `immortalwrt/immortalwrt` `openwrt-24.10` | `bananapi_bpi-r3-mini` | [official-24.10](variants/official-24.10/README.md) |
+| `official-25.12` | 25.12 / Linux 6.12 | `immortalwrt/immortalwrt` `openwrt-25.12` | `bananapi_bpi-r3-mini` | [official-25.12](variants/official-25.12/README.md) |
 
-All three upstream trees already define the `bananapi_bpi-r3-mini` profile, its
+All four upstream trees already define the `bananapi_bpi-r3-mini` profile, its
 DTS and its in-tree `u-boot-mt7986_bananapi_bpi-r3-mini-*` packages, so none of
 the variants needs a `support.patch`.
 
@@ -42,7 +43,8 @@ Keep a recovery path (boot switch for SD-card boot) and do not mix these images
 with AGS21 or S20P files.
 
 The `chasey-25.12` and `padavanonly-24.10` builds use MediaTek proprietary
-Wi-Fi packages from the selected downstream source; the `official-24.10`
-variant uses the upstream in-tree MT76 Wi-Fi packages instead. All are
-personal-fork builds, not official ImmortalWrt or OpenWrt device-support
-submissions. Review the upstream licenses before redistributing a build.
+Wi-Fi packages from the selected downstream source; the `official-24.10` and
+`official-25.12` variants use the upstream in-tree MT76 Wi-Fi packages instead.
+All are personal-fork builds, not official ImmortalWrt or OpenWrt
+device-support submissions. Review the upstream licenses before redistributing
+a build.
