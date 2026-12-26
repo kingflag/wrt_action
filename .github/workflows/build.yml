@@ -11,8 +11,8 @@ on:
         default: immortalwrt/immortalwrt
         type: choice
         options:
+          - chasey-dev/immortalwrt-mt798x-rebase
           - immortalwrt/immortalwrt
-          - kingflag/immortalwrt
           - padavanonly/immortalwrt-mt798x-mtwifi
       branch:
         description: Branch of the selected repository
@@ -22,7 +22,7 @@ on:
         options:
           - openwrt-25.12
           - openwrt-24.10
-          - mt798x-25.12
+          - "25.12"
           - openwrt-24.10-6.6
       device:
         description: Target device (combination is validated against the source catalog)
@@ -234,26 +234,36 @@ jobs:
         run: |
           set -euo pipefail
           source_dir="$OPENWRT_DIR"
+          pinned_ref="$FIRMWARE_REF"
+          if [[ "${FIRMWARE_TRACK_LATEST:-false}" == "true" ]]; then
+            pinned_ref="$(git ls-remote "https://github.com/${FIRMWARE_REPO}.git" "refs/heads/${FIRMWARE_BRANCH}" | awk 'NR==1{print $1}')"
+            if [[ ! "$pinned_ref" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error title=Cannot resolve branch::No commit found for ${FIRMWARE_REPO}@${FIRMWARE_BRANCH}"
+              exit 1
+            fi
+            echo "Resolved ${FIRMWARE_REPO}@${FIRMWARE_BRANCH} branch tip to ${pinned_ref}"
+            echo "FIRMWARE_REF=$pinned_ref" >> "$GITHUB_ENV"
+          fi
           current=""
           if [[ -d "$source_dir/.git" ]]; then
             current="$(git -C "$source_dir" rev-parse HEAD 2>/dev/null || true)"
           fi
 
-          if [[ "$current" == "$FIRMWARE_REF" ]]; then
-            echo "Reusing cached source work tree at ${FIRMWARE_REF}"
+          if [[ "$current" == "$pinned_ref" ]]; then
+            echo "Reusing cached source work tree at ${pinned_ref}"
             echo "OpenWrt build caches (dl/build_dir/staging_dir) are retained in ${BUILD_ROOT}"
           else
-            echo "Preparing clean source work tree for ${FIRMWARE_REPO}@${FIRMWARE_REF}"
+            echo "Preparing clean source work tree for ${FIRMWARE_REPO}@${pinned_ref}"
             rm -rf "$source_dir"
             git init -q "$source_dir"
             git -C "$source_dir" remote add origin "https://github.com/${FIRMWARE_REPO}.git"
-            git -C "$source_dir" fetch --depth 1 origin "$FIRMWARE_REF"
+            git -C "$source_dir" fetch --depth 1 origin "$pinned_ref"
             git -C "$source_dir" checkout -q --detach FETCH_HEAD
           fi
 
           actual="$(git -C "$source_dir" rev-parse HEAD)"
-          if [[ "$actual" != "$FIRMWARE_REF" ]]; then
-            echo "::error title=Source mismatch::Expected ${FIRMWARE_REF}, got ${actual}"
+          if [[ "$actual" != "$pinned_ref" ]]; then
+            echo "::error title=Source mismatch::Expected ${pinned_ref}, got ${actual}"
             exit 1
           fi
           echo "FIRMWARE_SOURCE_SHA=$actual" >> "$GITHUB_ENV"

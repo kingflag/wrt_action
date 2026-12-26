@@ -20,7 +20,7 @@ hardware and U-Boot metadata is in [device.json](device.json).
 | --- | --- | --- | --- | --- |
 | `immortalwrt/immortalwrt` | `openwrt-25.12` | 25.12 / Linux 6.12 | upstream mainline MT76 | [target notes](targets/immortalwrt/immortalwrt/openwrt-25.12/README.md) |
 | `immortalwrt/immortalwrt` | `openwrt-24.10` | 24.10 / Linux 6.6 | upstream mainline MT76 | [target notes](targets/immortalwrt/immortalwrt/openwrt-24.10/README.md) |
-| `kingflag/immortalwrt` | `mt798x-25.12` | 25.12 / Linux 6.12 | MediaTek vendor | [target notes](targets/kingflag/immortalwrt/mt798x-25.12/README.md) |
+| `chasey-dev/immortalwrt-mt798x-rebase` | `25.12` | 25.12 / Linux 6.12 | MediaTek vendor | [target notes](targets/chasey-dev/immortalwrt-mt798x-rebase/25.12/README.md) |
 | `padavanonly/immortalwrt-mt798x-mtwifi` | `openwrt-24.10-6.6` | 24.10 / Linux 6.6 | MediaTek vendor | [target notes](targets/padavanonly/immortalwrt-mt798x-mtwifi/openwrt-24.10-6.6/README.md) |
 
 All four targets use the upstream `bananapi_bpi-r3-mini` profile, its DTS and

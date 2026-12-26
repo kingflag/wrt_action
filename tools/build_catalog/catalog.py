@@ -16,7 +16,7 @@ _FIRMWARE_VERSION = re.compile(r"^[0-9]+\.[0-9]+$")
 _REF = re.compile(r"^[0-9a-f]{40}$")
 _OUTPUT_SUBDIR = re.compile(r"^[a-z0-9_-]+/[a-z0-9_-]+$")
 _REPOSITORY_KEYS = {"schema", "repository", "display_name", "branches"}
-_BRANCH_KEYS = {"firmware_version", "kernel_version", "ref", "description"}
+_BRANCH_KEYS = {"firmware_version", "kernel_version", "ref", "description", "track_latest"}
 _DEVICE_KEYS = {"schema", "id", "name", "uboot"}
 _UBOOT_REQUIRED_KEYS = {
     "enabled",
@@ -56,7 +56,7 @@ def _branch(raw: object, repository: str, name: str, label: str) -> Branch:
     if not isinstance(raw, dict):
         raise CatalogError(f"{label} must be an object")
     _unknown(raw, _BRANCH_KEYS, label)
-    missing = (_BRANCH_KEYS - {"description"}) - set(raw)
+    missing = (_BRANCH_KEYS - {"description", "track_latest"}) - set(raw)
     if missing:
         raise CatalogError(f"{label}: missing fields: {', '.join(sorted(missing))}")
     firmware_version = _text(raw, "firmware_version", label)
@@ -71,6 +71,9 @@ def _branch(raw: object, repository: str, name: str, label: str) -> Branch:
     description = raw.get("description", "")
     if not isinstance(description, str):
         raise CatalogError(f"{label}.description must be a string")
+    track_latest = raw.get("track_latest", False)
+    if not isinstance(track_latest, bool):
+        raise CatalogError(f"{label}.track_latest must be true or false")
     return Branch(
         repository=repository,
         name=name,
@@ -78,6 +81,7 @@ def _branch(raw: object, repository: str, name: str, label: str) -> Branch:
         kernel_version=kernel_version,
         ref=ref,
         description=description.strip(),
+        track_latest=track_latest,
     )
 
 

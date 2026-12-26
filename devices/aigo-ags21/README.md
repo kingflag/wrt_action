@@ -18,7 +18,7 @@ metadata is in [device.json](device.json).
 
 | Repository | Branch | ImmortalWrt / kernel | Target notes |
 | --- | --- | --- | --- |
-| `kingflag/immortalwrt` | `mt798x-25.12` | 25.12 / Linux 6.12 | [target notes](targets/kingflag/immortalwrt/mt798x-25.12/README.md) |
+| `chasey-dev/immortalwrt-mt798x-rebase` | `25.12` | 25.12 / Linux 6.12 | [target notes](targets/chasey-dev/immortalwrt-mt798x-rebase/25.12/README.md) |
 | `padavanonly/immortalwrt-mt798x-mtwifi` | `openwrt-24.10-6.6` | 24.10 / Linux 6.6 | [target notes](targets/padavanonly/immortalwrt-mt798x-mtwifi/openwrt-24.10-6.6/README.md) |
 
 The targets use different boot/image layouts and configuration bases. Select the

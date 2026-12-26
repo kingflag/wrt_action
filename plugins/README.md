@@ -90,7 +90,7 @@ the build.
 ## Module catalog
 
 The first group uses packages present in the base feeds of both downstream
-source targets (kingflag 25.12 and padavanonly 24.10). The second group adds
+source targets (chasey-dev 25.12 and padavanonly 24.10). The second group adds
 third-party repositories whose commits are pinned in the module manifest.
 
 | Module ID | What it adds | Top-level package(s) | Source |
@@ -224,7 +224,7 @@ target lists match the catalog. To verify the default plan explicitly:
 
 ```text
 python3 -m tools.plugin_builder.cli plan --selection default \
---default-selection devices/aigo-ags21/targets/kingflag/immortalwrt/mt798x-25.12/plugins.yml \
+--default-selection devices/aigo-ags21/targets/chasey-dev/immortalwrt-mt798x-rebase/25.12/plugins.yml \
   --output /tmp/full-plan.json
 python3 -m tools.plugin_builder.cli plan --selection none --output /tmp/pure-plan.json
 ```

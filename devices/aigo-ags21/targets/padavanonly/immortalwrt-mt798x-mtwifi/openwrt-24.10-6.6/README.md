@@ -39,7 +39,7 @@ With `build_friendly_uboot` enabled the bundle also contains the Yuzhii
 ## Installation warning
 
 This variant uses the padavanonly 24.10 image format and is **not
-interchangeable** with the `kingflag/immortalwrt@mt798x-25.12` GPT/FIT layout. Before moving
+interchangeable** with the `chasey-dev/immortalwrt-mt798x-rebase@25.12` GPT/FIT layout. Before moving
 between variants, confirm the installed bootloader and partition layout,
 back up the eMMC and boot areas, and keep a recovery path. The optional
 Yuzhii FIP/BL2 must match the board id and the intended boot layout; never

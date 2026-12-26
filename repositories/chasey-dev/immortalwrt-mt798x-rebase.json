@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "repository": "chasey-dev/immortalwrt-mt798x-rebase",
+  "display_name": "chasey-dev ImmortalWrt MT798x rebase",
+  "branches": {
+    "25.12": {
+      "firmware_version": "25.12",
+      "kernel_version": "6.12",
+      "ref": "0d8b624d6d33f7ba371086734201870839bef5de",
+      "track_latest": true,
+      "description": "Upstream chasey-dev MT798x 25.12 rebase of immortalwrt/immortalwrt openwrt-25.12 with MediaTek vendor Wi-Fi packages and device support. Its tip is resolved for each build and the exact commit is recorded."
+    }
+  }
+}

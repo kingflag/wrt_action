@@ -19,6 +19,7 @@ class Branch:
     kernel_version: str
     ref: str
     description: str = ""
+    track_latest: bool = False
 
     @property
     def target_id(self) -> str:

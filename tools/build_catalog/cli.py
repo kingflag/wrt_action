@@ -54,6 +54,7 @@ def _env(target: Target, cache_root: Path, workspace: Path) -> dict[str, str]:
         "FIRMWARE_VERSION": branch.firmware_version,
         "KERNEL_VERSION": branch.kernel_version,
         "FIRMWARE_REF": branch.ref,
+        "FIRMWARE_TRACK_LATEST": str(branch.track_latest).lower(),
         "FIRMWARE_CONFIG": str(target_dir / "firmware.config"),
         "REPOSITORY_FILE": str(
             workspace / "repositories" / owner / f"{repository_name}.json"

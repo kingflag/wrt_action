@@ -18,12 +18,12 @@ The source catalog is authoritative. `official` is not used as a source name:
 | --- | --- | --- | --- |
 | `immortalwrt/immortalwrt` | `openwrt-25.12` | BPI-R3 Mini, NanoPi R2S | Linux 6.12 |
 | `immortalwrt/immortalwrt` | `openwrt-24.10` | BPI-R3 Mini, NanoPi R2S | Linux 6.6 |
-| `kingflag/immortalwrt` | `mt798x-25.12` | AGS21, S20P, BPI-R3 Mini | Linux 6.12 |
+| `chasey-dev/immortalwrt-mt798x-rebase` | `25.12` | AGS21, S20P, BPI-R3 Mini | Linux 6.12 |
 | `padavanonly/immortalwrt-mt798x-mtwifi` | `openwrt-24.10-6.6` | AGS21, S20P, BPI-R3 Mini | Linux 6.6 |
 
 The two `immortalwrt/immortalwrt` branches use upstream Linux, device profiles
 and boot-chain packages. BPI-R3 Mini uses the in-tree mainline MT76 Wi-Fi
-stack; NanoPi R2S is a Rockchip RK3328 wired router. The `kingflag` and
+stack; NanoPi R2S is a Rockchip RK3328 wired router. The `chasey-dev/immortalwrt-mt798x-rebase` and
 `padavanonly` trees are downstream MediaTek vendor-Wi-Fi sources.
 
 `python3 -m tools.build_catalog.cli list` prints the same catalog in
@@ -77,7 +77,7 @@ GitHub's `workflow_dispatch` form uses static choice lists and cannot refresh
 one dropdown after another is selected. The form therefore displays all known
 repositories, branches and devices, and a fast first step validates the
 combination before any checkout or build work. For example,
-`kingflag/immortalwrt` plus `openwrt-25.12` fails immediately and reports the
+`chasey-dev/immortalwrt-mt798x-rebase` plus `openwrt-25.12` fails immediately and reports the
 branch's available choices. This keeps the event on GitHub-hosted or
 self-hosted runners without a custom front end.
 
@@ -87,7 +87,7 @@ The old flat input names are mapped as follows:
 | --- | --- |
 | `official-24.10` | `immortalwrt/immortalwrt@openwrt-24.10` |
 | `official-25.12` | `immortalwrt/immortalwrt@openwrt-25.12` |
-| `chasey-25.12` | `kingflag/immortalwrt@mt798x-25.12` |
+| `chasey-25.12` | `chasey-dev/immortalwrt-mt798x-rebase@25.12` |
 | `padavanonly-24.10` | `padavanonly/immortalwrt-mt798x-mtwifi@openwrt-24.10-6.6` |
 
 ## Runner selection and caches
@@ -112,9 +112,9 @@ $RUNNER_WORKSPACE/wrt_action-build-cache/<device>/<owner>/<repo>/<branch>/
   uboot-dist/       freshly built Yuzhii FIP/BL2, if enabled
 ```
 
-Same target and pinned commit reuses downloads, host tools and compiled
-packages. If the pinned commit changes, the incompatible source/build tree is
-recreated. The branch's `ref` in its repository manifest is the full commit SHA
+Same target and resolved commit reuses downloads, host tools and compiled
+packages. If a pinned commit changes, or a `track_latest` branch moves, the
+incompatible source/build tree is recreated for the new commit. The branch's `ref` in its repository manifest is the full commit SHA
 recorded in the build metadata. A GitHub-hosted job starts with an empty
 ephemeral cache each run.
 
@@ -168,12 +168,12 @@ This configuration is based on and modified for this build from these projects:
    branches `openwrt-25.12` (pinned at `8ad73ba681cad9344e94cd4ca2093d681fe28471`)
    and `openwrt-24.10` (pinned at `dddb32150f89291c0b68e58dfdf098bfee0691fa`).
    Used for the BPI-R3 Mini targets with upstream mainline MT76 Wi-Fi.
-2. **[kingflag/immortalwrt](https://github.com/kingflag/immortalwrt)** —
-   branch `mt798x-25.12` at `f5fe62b9cfb5c42205524b5e3f7708d4be6ce19c`.
-   Rebased from `chasey-dev/immortalwrt-mt798x-rebase` branch `25.12`
-   (`475b0929907b2fbc85420efc7ad4fcf588c8fc57`) onto ImmortalWrt
-   `openwrt-25.12`. It carries MediaTek vendor Wi-Fi packages and MT798x
-   device support.
+2. **[chasey-dev/immortalwrt-mt798x-rebase](https://github.com/chasey-dev/immortalwrt-mt798x-rebase)** —
+   branch `25.12`. This is the upstream MT798x rebase of ImmortalWrt
+   `openwrt-25.12` with MediaTek vendor Wi-Fi packages and device support.
+   The `track_latest` catalog flag resolves the branch tip at build time; the
+   last known pinned SHA is `0d8b624d6d33f7ba371086734201870839bef5de`, and each
+   build records its actual resolved commit.
 3. **[padavanonly/immortalwrt-mt798x-mtwifi](https://github.com/padavanonly/immortalwrt-mt798x-mtwifi)**
    — branch `openwrt-24.10-6.6` at `c377f2a9263b499a6656a290481e19a9824629ea`.
    The AGS21 target under this source carries its own `support.patch`, adapted
@@ -190,15 +190,15 @@ upstream OpenWrt or ImmortalWrt submission. Review upstream licenses.
 ## Device and target notes
 
 - [Aigo AGS21](devices/aigo-ags21/README.md)
-  - [kingflag/immortalwrt@mt798x-25.12](devices/aigo-ags21/targets/kingflag/immortalwrt/mt798x-25.12/README.md)
+  - [chasey-dev/immortalwrt-mt798x-rebase@25.12](devices/aigo-ags21/targets/chasey-dev/immortalwrt-mt798x-rebase/25.12/README.md)
   - [padavanonly/immortalwrt-mt798x-mtwifi@openwrt-24.10-6.6](devices/aigo-ags21/targets/padavanonly/immortalwrt-mt798x-mtwifi/openwrt-24.10-6.6/README.md)
 - [CLX S20P](devices/clx-s20p/README.md)
-  - [kingflag/immortalwrt@mt798x-25.12](devices/clx-s20p/targets/kingflag/immortalwrt/mt798x-25.12/README.md)
+  - [chasey-dev/immortalwrt-mt798x-rebase@25.12](devices/clx-s20p/targets/chasey-dev/immortalwrt-mt798x-rebase/25.12/README.md)
   - [padavanonly/immortalwrt-mt798x-mtwifi@openwrt-24.10-6.6](devices/clx-s20p/targets/padavanonly/immortalwrt-mt798x-mtwifi/openwrt-24.10-6.6/README.md)
 - [Bananapi BPI-R3 Mini](devices/bananapi-r3-mini/README.md)
   - [immortalwrt/immortalwrt@openwrt-25.12](devices/bananapi-r3-mini/targets/immortalwrt/immortalwrt/openwrt-25.12/README.md)
   - [immortalwrt/immortalwrt@openwrt-24.10](devices/bananapi-r3-mini/targets/immortalwrt/immortalwrt/openwrt-24.10/README.md)
-  - [kingflag/immortalwrt@mt798x-25.12](devices/bananapi-r3-mini/targets/kingflag/immortalwrt/mt798x-25.12/README.md)
+  - [chasey-dev/immortalwrt-mt798x-rebase@25.12](devices/bananapi-r3-mini/targets/chasey-dev/immortalwrt-mt798x-rebase/25.12/README.md)
   - [padavanonly/immortalwrt-mt798x-mtwifi@openwrt-24.10-6.6](devices/bananapi-r3-mini/targets/padavanonly/immortalwrt-mt798x-mtwifi/openwrt-24.10-6.6/README.md)
 - [FriendlyARM NanoPi R2S](devices/nanopi-r2s/README.md)
   - [immortalwrt/immortalwrt@openwrt-25.12](devices/nanopi-r2s/targets/immortalwrt/immortalwrt/openwrt-25.12/README.md)

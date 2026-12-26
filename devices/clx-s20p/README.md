@@ -19,7 +19,7 @@ metadata is in [device.json](device.json).
 
 | Repository | Branch | ImmortalWrt / kernel | Upstream profile | Target notes |
 | --- | --- | --- | --- | --- |
-| `kingflag/immortalwrt` | `mt798x-25.12` | 25.12 / Linux 6.12 | `clx_s20p` | [target notes](targets/kingflag/immortalwrt/mt798x-25.12/README.md) |
+| `chasey-dev/immortalwrt-mt798x-rebase` | `25.12` | 25.12 / Linux 6.12 | `clx_s20p` | [target notes](targets/chasey-dev/immortalwrt-mt798x-rebase/25.12/README.md) |
 | `padavanonly/immortalwrt-mt798x-mtwifi` | `openwrt-24.10-6.6` | 24.10 / Linux 6.6 | `supergateway_s20p` | [target notes](targets/padavanonly/immortalwrt-mt798x-mtwifi/openwrt-24.10-6.6/README.md) |
 
 The 24.10 source identifies this hardware as `supergateway_s20p`; the 25.12
