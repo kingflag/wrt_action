@@ -1,0 +1,6 @@
+TARGET_DEVICE_rockchip_armv8_DEVICE_friendlyarm_nanopi-r2s
+TARGET_ROOTFS_SQUASHFS
+PACKAGE_luci
+PACKAGE_kmod-usb3
+PACKAGE_kmod-usb-net-rtl8152
+PACKAGE_openssh-sftp-server

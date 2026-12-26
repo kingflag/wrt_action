@@ -33,6 +33,7 @@ on:
           - bananapi-r3-mini
           - aigo-ags21
           - clx-s20p
+          - nanopi-r2s
       plugins:
         description: "'default' uses the target plugins.yml; 'none' is pure; or enter comma-separated module IDs."
         required: false

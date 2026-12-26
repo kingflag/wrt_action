@@ -36,7 +36,7 @@ class TargetCatalogTests(unittest.TestCase):
             set(self.catalog.branch_options),
             {"mt798x-25.12", "openwrt-24.10", "openwrt-24.10-6.6", "openwrt-25.12"},
         )
-        self.assertEqual(len(self.catalog.targets), 8)
+        self.assertEqual(len(self.catalog.targets), 10)
         expected_branches = {
             "kingflag/immortalwrt": "mt798x-25.12",
             "padavanonly/immortalwrt-mt798x-mtwifi": "openwrt-24.10-6.6",
@@ -53,6 +53,12 @@ class TargetCatalogTests(unittest.TestCase):
             )
             with self.assertRaisesRegex(CatalogError, "Supported devices: bananapi-r3-mini"):
                 self.catalog.resolve("immortalwrt/immortalwrt", branch, "aigo-ags21")
+            target = self.catalog.resolve("immortalwrt/immortalwrt", branch, "nanopi-r2s")
+            self.assertEqual(target.device.name, "FriendlyARM NanoPi R2S")
+            self.assertFalse(target.device.uboot.enabled)
+        for repository, branch in expected_branches.items():
+            with self.assertRaisesRegex(CatalogError, "not supported"):
+                self.catalog.resolve(repository, branch, "nanopi-r2s")
         self.assertEqual(
             self.catalog.resolve("immortalwrt/immortalwrt", "openwrt-25.12", "bananapi-r3-mini").branch.ref,
             "8ad73ba681cad9344e94cd4ca2093d681fe28471",

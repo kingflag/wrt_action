@@ -144,7 +144,7 @@ class CatalogTests(unittest.TestCase):
         catalog = ModuleCatalog.from_directory(root / "plugins" / "modules")
         expected = set(catalog.ids)
         default_files = sorted((root / "devices").glob("*/targets/*/*/*/plugins.yml"))
-        self.assertEqual(len(default_files), 8)
+        self.assertEqual(len(default_files), 10)
         for path in default_files:
             relative = path.relative_to(root)
             text = path.read_text(encoding="utf-8")

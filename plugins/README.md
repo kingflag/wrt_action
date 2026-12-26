@@ -1,7 +1,7 @@
 # Optional plugin modules
 
 Each resolved build target has its own default module list in
-`devices/<device>/targets/<owner>/<repo>/<branch>/plugins.yml`. All eight
+`devices/<device>/targets/<owner>/<repo>/<branch>/plugins.yml`. All ten
 current target lists contain all 19 modules. The workflow's `plugins` input
 defaults to `default`, which reads the selected target's file; `none` produces
 firmware with no optional modules. Selecting a third-party module fetches its
@@ -219,7 +219,7 @@ python3 -m tools.plugin_builder.cli plan --selection ttyd,aurora --output /tmp/p
 
 Because every target currently defaults to the full catalog, also add the new
 `id` to each `devices/<device>/targets/<owner>/<repo>/<branch>/plugins.yml` if
-it should be part of the default build. The unit tests check that all eight
+it should be part of the default build. The unit tests check that all ten
 target lists match the catalog. To verify the default plan explicitly:
 
 ```text

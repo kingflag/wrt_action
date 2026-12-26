@@ -1,6 +1,7 @@
 # wrt_action
 
-A small personal GitHub Actions build repository for MediaTek MT798x routers.
+A small personal GitHub Actions build repository for MediaTek MT798x and
+Rockchip routers.
 Builds are selected as canonical source tuples:
 
 ```text
@@ -15,14 +16,15 @@ The source catalog is authoritative. `official` is not used as a source name:
 
 | Repository | Branch | Devices | Kernel |
 | --- | --- | --- | --- |
-| `immortalwrt/immortalwrt` | `openwrt-25.12` | BPI-R3 Mini | Linux 6.12 |
-| `immortalwrt/immortalwrt` | `openwrt-24.10` | BPI-R3 Mini | Linux 6.6 |
+| `immortalwrt/immortalwrt` | `openwrt-25.12` | BPI-R3 Mini, NanoPi R2S | Linux 6.12 |
+| `immortalwrt/immortalwrt` | `openwrt-24.10` | BPI-R3 Mini, NanoPi R2S | Linux 6.6 |
 | `kingflag/immortalwrt` | `mt798x-25.12` | AGS21, S20P, BPI-R3 Mini | Linux 6.12 |
 | `padavanonly/immortalwrt-mt798x-mtwifi` | `openwrt-24.10-6.6` | AGS21, S20P, BPI-R3 Mini | Linux 6.6 |
 
-The two `immortalwrt/immortalwrt` branches use upstream Linux, device profiles,
-boot-chain packages and the in-tree mainline MT76 Wi-Fi stack. The `kingflag`
-and `padavanonly` trees are downstream MediaTek vendor-Wi-Fi sources.
+The two `immortalwrt/immortalwrt` branches use upstream Linux, device profiles
+and boot-chain packages. BPI-R3 Mini uses the in-tree mainline MT76 Wi-Fi
+stack; NanoPi R2S is a Rockchip RK3328 wired router. The `kingflag` and
+`padavanonly` trees are downstream MediaTek vendor-Wi-Fi sources.
 
 `python3 -m tools.build_catalog.cli list` prints the same catalog in
 `repository → branch → devices` form.
@@ -197,6 +199,9 @@ upstream OpenWrt or ImmortalWrt submission. Review upstream licenses.
   - [immortalwrt/immortalwrt@openwrt-24.10](devices/bananapi-r3-mini/targets/immortalwrt/immortalwrt/openwrt-24.10/README.md)
   - [kingflag/immortalwrt@mt798x-25.12](devices/bananapi-r3-mini/targets/kingflag/immortalwrt/mt798x-25.12/README.md)
   - [padavanonly/immortalwrt-mt798x-mtwifi@openwrt-24.10-6.6](devices/bananapi-r3-mini/targets/padavanonly/immortalwrt-mt798x-mtwifi/openwrt-24.10-6.6/README.md)
+- [FriendlyARM NanoPi R2S](devices/nanopi-r2s/README.md)
+  - [immortalwrt/immortalwrt@openwrt-25.12](devices/nanopi-r2s/targets/immortalwrt/immortalwrt/openwrt-25.12/README.md)
+  - [immortalwrt/immortalwrt@openwrt-24.10](devices/nanopi-r2s/targets/immortalwrt/immortalwrt/openwrt-24.10/README.md)
 
 Read the target notes before switching boot layout or source line. Always keep
 UART or other recovery available and back up the original flash contents.

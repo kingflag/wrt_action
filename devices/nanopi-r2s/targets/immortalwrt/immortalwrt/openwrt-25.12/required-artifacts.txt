@@ -1,0 +1,1 @@
+*friendlyarm_nanopi-r2s-squashfs-sysupgrade.img.gz
