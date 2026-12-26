@@ -295,7 +295,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m tools.plugin_builder.cli render-config \
-            --input "$GITHUB_WORKSPACE/$FIRMWARE_CONFIG" \
+            --input "$FIRMWARE_CONFIG" \
             --plan "$PLUGIN_PLAN" \
             --output "$OPENWRT_DIR/.config"
           cd "$OPENWRT_DIR"

@@ -73,7 +73,8 @@ class TargetCatalogTests(unittest.TestCase):
             self.assertTrue(target.directory.as_posix().endswith(f"{target.device.id}/targets/{target.repository}/{target.branch.name}"))
 
     def test_workflow_choices_and_defaults_match_catalog(self) -> None:
-        workflow = yaml.safe_load((ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8"))
+        workflow_text = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
+        workflow = yaml.safe_load(workflow_text)
         dispatch = workflow.get("on", workflow.get(True))["workflow_dispatch"]["inputs"]
         self.assertEqual(dispatch["repository"]["options"], list(self.catalog.repository_options))
         self.assertEqual(set(dispatch["branch"]["options"]), set(self.catalog.branch_options))
@@ -84,6 +85,7 @@ class TargetCatalogTests(unittest.TestCase):
             dispatch["device"]["default"],
         )
         self.assertEqual(target.id, "immortalwrt/immortalwrt@openwrt-25.12")
+        self.assertNotIn("$GITHUB_WORKSPACE/$FIRMWARE_CONFIG", workflow_text)
 
     def test_cli_exports_canonical_target_and_skips_disabled_uboot(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
