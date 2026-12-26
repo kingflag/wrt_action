@@ -196,6 +196,10 @@ jobs:
           export PATH="$python_bin_dir:$PATH"
           python --version
           cd "$UBOOT_DIR"
+          # Self-hosted checkout keeps ignored build outputs in the submodule.
+          # Start each target with a clean output directory so the FIP/BL2
+          # uniqueness check only sees artifacts from this invocation.
+          rm -rf output
           chmod +x build.sh compile_atf.sh
           export BOARD="$UBOOT_BOARD"
           export SOC="$UBOOT_SOC"
