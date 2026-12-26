@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "repository": "immortalwrt/immortalwrt",
+  "display_name": "ImmortalWrt upstream",
+  "branches": {
+    "openwrt-24.10": {
+      "firmware_version": "24.10",
+      "kernel_version": "6.6",
+      "ref": "dddb32150f89291c0b68e58dfdf098bfee0691fa",
+      "description": "Official ImmortalWrt 24.10 source; currently targeted only at BPI-R3 Mini."
+    },
+    "openwrt-25.12": {
+      "firmware_version": "25.12",
+      "kernel_version": "6.12",
+      "ref": "8ad73ba681cad9344e94cd4ca2093d681fe28471",
+      "description": "Official ImmortalWrt 25.12 source; currently targeted only at BPI-R3 Mini."
+    }
+  }
+}

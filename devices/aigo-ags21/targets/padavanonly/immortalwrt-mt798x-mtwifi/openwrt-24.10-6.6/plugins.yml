@@ -1,0 +1,24 @@
+# Default optional plugin modules for the
+# aigo-ags21 on padavanonly/immortalwrt-mt798x-mtwifi openwrt-24.10-6.6.
+# The workflow input "none" disables every optional plugin module.
+schema: 1
+modules:
+  - aurora
+  - authshield
+  - cifs-mount
+  - ddns
+  - diskman
+  - docker
+  - ksmbd
+  - lucky
+  - openclash
+  - openlist2
+  - owq-wol
+  - passwall
+  - poweroffdevice
+  - samba4
+  - smartdns
+  - taskplan
+  - ttyd
+  - watchdog
+  - wireguard

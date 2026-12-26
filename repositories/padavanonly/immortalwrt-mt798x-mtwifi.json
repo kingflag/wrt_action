@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "repository": "padavanonly/immortalwrt-mt798x-mtwifi",
+  "display_name": "padavanonly ImmortalWrt MT798x MTWiFi",
+  "branches": {
+    "openwrt-24.10-6.6": {
+      "firmware_version": "24.10",
+      "kernel_version": "6.6",
+      "ref": "c377f2a9263b499a6656a290481e19a9824629ea",
+      "description": "MediaTek MT798x downstream 24.10 source with vendor MTWiFi packages."
+    }
+  }
+}

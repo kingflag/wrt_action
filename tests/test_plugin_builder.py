@@ -143,7 +143,7 @@ class CatalogTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         catalog = ModuleCatalog.from_directory(root / "plugins" / "modules")
         expected = set(catalog.ids)
-        default_files = sorted((root / "devices").glob("*/variants/*/plugins.yml"))
+        default_files = sorted((root / "devices").glob("*/targets/*/*/*/plugins.yml"))
         self.assertEqual(len(default_files), 8)
         for path in default_files:
             relative = path.relative_to(root)
@@ -280,39 +280,17 @@ class CompatibilityTests(unittest.TestCase):
 
 
 class RepositoryLayoutTests(unittest.TestCase):
-    def test_firmware_variants_exist_for_supported_devices(self) -> None:
+    def test_target_layout_and_legacy_names_are_removed(self) -> None:
         root = Path(__file__).resolve().parents[1]
-        variants_by_device = {
-            "aigo-ags21": ("chasey-25.12", "padavanonly-24.10"),
-            "clx-s20p": ("chasey-25.12", "padavanonly-24.10"),
-            "bananapi-r3-mini": ("chasey-25.12", "padavanonly-24.10", "official-24.10", "official-25.12"),
-        }
-        required = (
-            "firmware.config",
-            "required-config.txt",
-            "required-artifacts.txt",
-            "plugins.yml",
-            "README.md",
-        )
-        for variants in variants_by_device.values():
-            for variant in variants:
-                env_file = root / "firmwares" / f"{variant}.env"
-                self.assertTrue(env_file.is_file(), str(env_file))
-        for device, variants in variants_by_device.items():
-            for variant in variants:
-                variant_dir = root / "devices" / device / "variants" / variant
-                for name in required:
-                    self.assertTrue((variant_dir / name).is_file(), f"{variant_dir / name}")
-        self.assertTrue(
-            (root / "devices/aigo-ags21/variants/padavanonly-24.10/support.patch").is_file()
-        )
+        self.assertFalse((root / "firmwares").exists())
+        self.assertEqual(list((root / "devices").glob("*/variants")), [])
+        patch = root / "devices/aigo-ags21/targets/padavanonly/immortalwrt-mt798x-mtwifi/openwrt-24.10-6.6/support.patch"
+        self.assertTrue(patch.is_file())
         self.assertFalse(
-            (root / "devices/clx-s20p/variants/padavanonly-24.10/support.patch").exists()
+            (root / "devices/clx-s20p/targets/padavanonly/immortalwrt-mt798x-mtwifi/openwrt-24.10-6.6/support.patch").exists()
         )
-        for variant in variants_by_device["bananapi-r3-mini"]:
-            self.assertFalse(
-                (root / f"devices/bananapi-r3-mini/variants/{variant}/support.patch").exists()
-            )
+        for directory in (root / "devices/bananapi-r3-mini/targets").glob("*/*/*"):
+            self.assertFalse((directory / "support.patch").exists(), str(directory))
 
 
 class ConfigTests(unittest.TestCase):

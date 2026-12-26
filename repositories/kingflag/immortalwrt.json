@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "repository": "kingflag/immortalwrt",
+  "display_name": "kingflag ImmortalWrt MT798x 25.12 rebase",
+  "branches": {
+    "mt798x-25.12": {
+      "firmware_version": "25.12",
+      "kernel_version": "6.12",
+      "ref": "f5fe62b9cfb5c42205524b5e3f7708d4be6ce19c",
+      "description": "MediaTek MT798x downstream 25.12 tree, rebased from chasey-dev/immortalwrt-mt798x-rebase onto immortalwrt/immortalwrt openwrt-25.12."
+    }
+  }
+}

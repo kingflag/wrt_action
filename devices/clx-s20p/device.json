@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "id": "clx-s20p",
+  "name": "CLX S20P",
+  "uboot": {
+    "enabled": true,
+    "source_repo": "Yuzhii0718/bl-mt798x-dhcpd",
+    "board": "clx_s20",
+    "soc": "mt7986",
+    "version": "SP2",
+    "variant": "default",
+    "fstheme": "bootstrap"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "id": "bananapi-r3-mini",
+  "name": "Bananapi BPI-R3 Mini",
+  "uboot": {
+    "enabled": false,
+    "note": "The upstream profile ships its own eMMC and SPI-NAND preloader, FIP and GPT images, so the optional Yuzhii friendly U-Boot is never built for this device."
+  }
+}

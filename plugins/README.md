@@ -1,13 +1,11 @@
 # Optional plugin modules
 
-Each device + firmware variant has its own default module list in
-`devices/<device>/variants/<variant>/plugins.yml`. All current lists
-(`chasey-25.12` and `padavanonly-24.10` for all three devices, plus
-`official-24.10` and `official-25.12` for the BPI-R3 Mini) contain all 19
-modules. The workflow's `plugins` input defaults to `default`, which reads the
-selected variant's file; `none` produces firmware with no optional modules.
-Selecting a third-party module fetches its declared source repository at a
-pinned full commit.
+Each resolved build target has its own default module list in
+`devices/<device>/targets/<owner>/<repo>/<branch>/plugins.yml`. All eight
+current target lists contain all 19 modules. The workflow's `plugins` input
+defaults to `default`, which reads the selected target's file; `none` produces
+firmware with no optional modules. Selecting a third-party module fetches its
+declared source repository at a pinned full commit.
 
 A device default file is a small YAML document (`schema: 1`, `modules:` list):
 
@@ -24,7 +22,7 @@ In **Actions → Build Firmware → Run workflow**, the `plugins` input accepts:
 
 | Value | Result |
 | --- | --- |
-| `default` (or empty) | Use all IDs from `devices/<device>/variants/<variant>/plugins.yml` |
+| `default` (or empty) | Use all IDs from the selected target's `plugins.yml` |
 | `none` | Pure firmware; no optional module, no plugin source fetch |
 | `ttyd,diskman,aurora` | Use exactly these modules instead of the default list |
 
@@ -78,8 +76,8 @@ checks each selected module that declares `minimum_go`.
   packages, config options or sources to the build.
 
 For example, `openlist2` currently contains OpenList v4.2.10 and requires Go
-1.26.4. Official ImmortalWrt 25.12 offers a suitable newer Go toolchain and
-keeps it. The pinned official 24.10 feed offers only Go 1.23.12, so that build
+1.26.4. ImmortalWrt upstream `openwrt-25.12` offers a suitable newer Go toolchain and
+keeps it. The pinned `openwrt-24.10` feed offers only Go 1.23.12, so that build
 warns, omits `openlist2`, and packs the other compatible plugins. The shipped
 `plugins-manifest.json` and `build-info.txt` record the included and skipped
 modules.
@@ -91,8 +89,8 @@ the build.
 
 ## Module catalog
 
-The first group uses packages present in the base feeds of both firmware
-variants (chasey-dev 25.12 and padavanonly 24.10). The second group adds
+The first group uses packages present in the base feeds of both downstream
+source targets (kingflag 25.12 and padavanonly 24.10). The second group adds
 third-party repositories whose commits are pinned in the module manifest.
 
 | Module ID | What it adds | Top-level package(s) | Source |
@@ -219,14 +217,14 @@ python3 -m unittest discover -s tests -v
 python3 -m tools.plugin_builder.cli plan --selection ttyd,aurora --output /tmp/plan.json
 ```
 
-Because every variant currently defaults to the full catalog, also add the new
-`id` to each `devices/<device>/variants/<variant>/plugins.yml` if it should be
-part of the default build. The unit tests check that all eight variant lists
-match the catalog. To verify the default plan explicitly:
+Because every target currently defaults to the full catalog, also add the new
+`id` to each `devices/<device>/targets/<owner>/<repo>/<branch>/plugins.yml` if
+it should be part of the default build. The unit tests check that all eight
+target lists match the catalog. To verify the default plan explicitly:
 
 ```text
 python3 -m tools.plugin_builder.cli plan --selection default \
-  --default-selection devices/aigo-ags21/variants/chasey-25.12/plugins.yml \
+--default-selection devices/aigo-ags21/targets/kingflag/immortalwrt/mt798x-25.12/plugins.yml \
   --output /tmp/full-plan.json
 python3 -m tools.plugin_builder.cli plan --selection none --output /tmp/pure-plan.json
 ```

@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "id": "aigo-ags21",
+  "name": "Aigo AGS21",
+  "uboot": {
+    "enabled": true,
+    "source_repo": "Yuzhii0718/bl-mt798x-dhcpd",
+    "board": "aigo_s21",
+    "soc": "mt7981",
+    "version": "SP2",
+    "variant": "default",
+    "fstheme": "bootstrap"
+  }
+}
