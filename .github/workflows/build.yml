@@ -467,7 +467,8 @@ jobs:
 
       - name: Create GitHub release
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           notes="$RUNNER_TEMP/release-notes.md"
@@ -505,6 +506,20 @@ jobs:
           plugins-manifest.json and, when built for the device, the Yuzhii FIP and BL2
           images, build-info.txt and SHA256SUMS.
           EOF
+
+          # A dedicated token avoids intermittent Release API 403s on
+          # self-hosted runs. Validate it first so an expired or revoked token
+          # falls back safely to the workflow's short-lived GitHub token.
+          release_token="${RELEASE_TOKEN:-}"
+          if [[ -n "$release_token" ]] && ! GH_TOKEN="$release_token" gh api user >/dev/null 2>&1; then
+            echo "::warning title=Release token expired or invalid::Falling back to the workflow GitHub token."
+            release_token=""
+          fi
+          if [[ -n "$release_token" ]]; then
+            export GH_TOKEN="$release_token"
+          else
+            export GH_TOKEN="$GITHUB_TOKEN"
+          fi
 
           gh release create "$RELEASE_TAG" "$OPENWRT_DIR/dist"/* \
             --repo "$GITHUB_REPOSITORY" \

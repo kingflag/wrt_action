@@ -121,11 +121,12 @@ build metadata. A GitHub-hosted job starts with an empty ephemeral cache each
 run.
 
 Release publication uses the repository Actions secret `RELEASE_TOKEN` when
-present, falling back to the workflow `github.token`. The dedicated token is
-needed because long self-hosted runs occasionally received HTTP 403 from the
-Release API even though the job log reported `Contents: write`. The secret is
-only passed to the final `Create GitHub release` step; rotate it if the
-underlying personal credential is rotated or revoked.
+it authenticates successfully, falling back to the workflow `github.token`
+otherwise. The dedicated token is needed because long self-hosted runs
+occasionally received HTTP 403 from the Release API even though the job log
+reported `Contents: write`. The secret is only passed to the final `Create
+GitHub release` step. The current OAuth token is time-limited; refresh the
+secret before it expires if the dedicated-token behavior is needed again.
 
 ## Optional plugins and compatibility
 
