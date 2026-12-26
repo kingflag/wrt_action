@@ -56,6 +56,7 @@ class TargetCatalogTests(unittest.TestCase):
             target = self.catalog.resolve("immortalwrt/immortalwrt", branch, "nanopi-r2s")
             self.assertEqual(target.device.name, "FriendlyARM NanoPi R2S")
             self.assertFalse(target.device.uboot.enabled)
+            self.assertEqual(target.output_subdir, "rockchip/armv8")
         for repository, branch in expected_branches.items():
             with self.assertRaisesRegex(CatalogError, "not supported"):
                 self.catalog.resolve(repository, branch, "nanopi-r2s")
@@ -77,6 +78,8 @@ class TargetCatalogTests(unittest.TestCase):
             for name in target.files:
                 self.assertTrue((target.directory / name).is_file(), str(target.directory / name))
             self.assertTrue(target.directory.as_posix().endswith(f"{target.device.id}/targets/{target.repository}/{target.branch.name}"))
+            expected_subdir = "rockchip/armv8" if target.device.id == "nanopi-r2s" else "mediatek/filogic"
+            self.assertEqual(target.output_subdir, expected_subdir)
 
     def test_workflow_choices_and_defaults_match_catalog(self) -> None:
         workflow_text = (ROOT / ".github/workflows/build.yml").read_text(encoding="utf-8")
@@ -122,6 +125,7 @@ class TargetCatalogTests(unittest.TestCase):
             self.assertEqual(values["KERNEL_VERSION"], "6.12")
             self.assertEqual(values["UBOOT_ENABLED"], "false")
             self.assertEqual(values["UBOOT_BUILD"], "false")
+            self.assertEqual(values["TARGET_OUTPUT_SUBDIR"], "mediatek/filogic")
             self.assertTrue(values["FIRMWARE_CONFIG"].replace("\\", "/").endswith("openwrt-25.12/firmware.config"))
             self.assertTrue(values["OPENWRT_DIR"].replace("\\", "/").endswith("bananapi-r3-mini/immortalwrt/immortalwrt/openwrt-25.12/openwrt"))
             self.assertIn("Friendly U-Boot skipped", output.getvalue())

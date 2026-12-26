@@ -71,6 +71,7 @@ def _env(target: Target, cache_root: Path, workspace: Path) -> dict[str, str]:
         "BUILD_ROOT": str(build_root),
         "OPENWRT_DIR": str(build_root / "openwrt"),
         "UBOOT_DIST_DIR": str(build_root / "uboot-dist"),
+        "TARGET_OUTPUT_SUBDIR": target.output_subdir,
     }
 
 

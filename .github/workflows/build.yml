@@ -333,7 +333,7 @@ jobs:
         run: |
           set -euo pipefail
           cd "$OPENWRT_DIR"
-          out="bin/targets/mediatek/filogic"
+          out="bin/targets/$TARGET_OUTPUT_SUBDIR"
           ls -lh "$out"
 
           rm -rf dist

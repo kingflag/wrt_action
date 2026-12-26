@@ -56,6 +56,7 @@ class Target:
     branch: Branch
     device: Device
     directory: Path
+    output_subdir: str
 
     @property
     def repository(self) -> str:
@@ -73,4 +74,5 @@ class Target:
             "required-artifacts.txt",
             "plugins.yml",
             "README.md",
+            "output-subdir.txt",
         )

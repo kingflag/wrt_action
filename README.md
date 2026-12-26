@@ -41,6 +41,7 @@ devices/<device>/
     plugins.yml                           Default optional modules for this target
     required-config.txt                   Symbols verified after make defconfig
     required-artifacts.txt                Images required in this target's bundle
+    output-subdir.txt                     Relative bin/targets output directory
     README.md                             Source, output and installation notes
     support.patch                         Optional device-source integration patch
 plugins/modules/<id>/module.json          Declarative optional plugin modules

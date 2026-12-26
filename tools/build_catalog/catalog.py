@@ -14,6 +14,7 @@ _BRANCH = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 _DEVICE_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _FIRMWARE_VERSION = re.compile(r"^[0-9]+\.[0-9]+$")
 _REF = re.compile(r"^[0-9a-f]{40}$")
+_OUTPUT_SUBDIR = re.compile(r"^[a-z0-9_-]+/[a-z0-9_-]+$")
 _REPOSITORY_KEYS = {"schema", "repository", "display_name", "branches"}
 _BRANCH_KEYS = {"firmware_version", "kernel_version", "ref", "description"}
 _DEVICE_KEYS = {"schema", "id", "name", "uboot"}
@@ -220,11 +221,14 @@ class TargetCatalog:
             device = devices.get(device_id)
             if device is None:
                 raise CatalogError(f"{label}: device.json is missing or invalid")
-            for name in ("firmware.config", "required-config.txt", "required-artifacts.txt", "plugins.yml", "README.md"):
+            for name in ("firmware.config", "required-config.txt", "required-artifacts.txt", "plugins.yml", "README.md", "output-subdir.txt"):
                 if not (directory / name).is_file():
                     raise CatalogError(f"{label}: missing {name}")
+            output_subdir = (directory / "output-subdir.txt").read_text(encoding="utf-8").strip()
+            if not _OUTPUT_SUBDIR.fullmatch(output_subdir):
+                raise CatalogError(f"{label}: invalid output-subdir.txt")
             targets[(repository_slug, branch_name, device_id)] = Target(
-                branch=branch, device=device, directory=directory
+                branch=branch, device=device, directory=directory, output_subdir=output_subdir
             )
         return cls(repositories, devices, targets)
 
