@@ -7,7 +7,8 @@ from collections import defaultdict
 from typing import Dict, List, Sequence, Set
 
 from .catalog import ModuleCatalog
-from .model import Module, Plan, PluginError, Source
+from .compatibility import parse_go_version
+from .model import Module, Plan, PluginError, SkippedModule, Source
 
 _ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
@@ -27,26 +28,21 @@ def parse_selection(raw: str | None) -> tuple[str, ...]:
     return tuple(requested)
 
 
-def _closure(catalog: ModuleCatalog, requested: Sequence[str]) -> list[str]:
-    resolved: Set[str] = set()
-    active: List[str] = []
-
-    def visit(module_id: str) -> None:
-        if module_id in resolved:
-            return
-        if module_id in active:
-            cycle = " -> ".join(active[active.index(module_id) :] + [module_id])
-            raise PluginError(f"Dependency cycle: {cycle}")
-        module = catalog.get(module_id)
-        active.append(module_id)
-        for dependency in module.requires:
-            visit(dependency)
-        active.pop()
-        resolved.add(module_id)
-
-    for module_id in requested:
-        visit(catalog.get(module_id).id)
-    return sorted(resolved)
+def _unavailable_go_reason(module: Module, go_versions: Sequence[str] | None) -> str | None:
+    if go_versions is None or module.minimum_go is None:
+        return None
+    required = parse_go_version(module.minimum_go)
+    available = sorted(parse_go_version(version) for version in go_versions)
+    if available and available[-1] >= required:
+        return None
+    if available:
+        offered = ", ".join(".".join(map(str, version)) for version in available)
+        return (
+            f"requires Go >= {module.minimum_go}, but the firmware offers Go {offered}"
+        )
+    return (
+        f"requires Go >= {module.minimum_go}, but no Go toolchain was detected in the firmware feed"
+    )
 
 
 def _check_conflicts(modules: Sequence[Module]) -> None:
@@ -80,6 +76,8 @@ def resolve(
     raw_selection: str | None,
     catalog: ModuleCatalog,
     default_modules: Sequence[str] = (),
+    *,
+    go_versions: Sequence[str] | None = None,
 ) -> Plan:
     """Resolve a selection, with ``default``/empty using the device profile.
 
@@ -100,9 +98,48 @@ def resolve(
         mode = "custom"
         requested = tokens
 
-    modules = tuple(
-        catalog.get(module_id) for module_id in _closure(catalog, requested)
-    )
+    resolved: Set[str] = set()
+    active: List[str] = []
+    skipped: Dict[str, SkippedModule] = {}
+
+    def visit(module_id: str) -> bool:
+        if module_id in resolved:
+            return True
+        if module_id in skipped:
+            return False
+        if module_id in active:
+            cycle = " -> ".join(active[active.index(module_id) :] + [module_id])
+            raise PluginError(f"Dependency cycle: {cycle}")
+        module = catalog.get(module_id)
+        reason = _unavailable_go_reason(module, go_versions)
+        if reason is not None:
+            skipped[module.id] = SkippedModule(id=module.id, reason=reason)
+            return False
+        active.append(module.id)
+        missing = []
+        for dependency in module.requires:
+            if not visit(dependency):
+                missing.append(dependency)
+        active.pop()
+        if missing:
+            skipped[module.id] = SkippedModule(
+                id=module.id,
+                reason="requires skipped module(s): " + ", ".join(missing),
+            )
+            return False
+        resolved.add(module.id)
+        return True
+
+    for module_id in requested:
+        visit(catalog.get(module_id).id)
+
+    modules = tuple(catalog.get(module_id) for module_id in sorted(resolved))
+    skipped_modules = tuple(skipped[module_id] for module_id in sorted(skipped))
     _check_conflicts(modules)
     _check_source_collisions(modules)
-    return Plan(requested=requested, modules=modules, mode=mode)
+    return Plan(
+        requested=requested,
+        modules=modules,
+        mode=mode,
+        skipped=skipped_modules,
+    )

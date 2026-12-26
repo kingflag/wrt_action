@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Iterable, Sequence
 
 from .catalog import ModuleCatalog
+from .compatibility import detect_go_versions
 from .config import assignments, missing, render
 from .documents import parse_default_document
 from .model import PluginError, Source
@@ -32,6 +33,11 @@ def _parser() -> argparse.ArgumentParser:
         help="per-device plugin list used by the 'default' selection",
     )
     plan.add_argument("--modules-dir", type=Path, default=DEFAULT_MODULES)
+    plan.add_argument(
+        "--openwrt-root",
+        type=Path,
+        help="detect available Go toolchains from this prepared OpenWrt tree",
+    )
     plan.add_argument("--output", type=Path, required=True)
     plan.add_argument("--github-env", type=Path)
     plan.add_argument("--summary", type=Path)
@@ -89,7 +95,12 @@ def _run(args: argparse.Namespace) -> None:
             default_modules = parse_default_document(
                 args.default_selection.read_text(encoding="utf-8")
             )
-        plan = resolve(args.selection, catalog, default_modules)
+        go_versions = (
+            detect_go_versions(args.openwrt_root)
+            if args.openwrt_root is not None
+            else None
+        )
+        plan = resolve(args.selection, catalog, default_modules, go_versions=go_versions)
         write_manifest(plan, args.output)
         values = env_values(plan, args.output)
         if args.github_env:
@@ -97,9 +108,16 @@ def _run(args: argparse.Namespace) -> None:
         if args.summary:
             with args.summary.open("a", encoding="utf-8") as handle:
                 handle.write(markdown_summary(plan) + "\n")
+        for skipped in plan.skipped:
+            print(
+                f"::warning title=Optional plugin skipped::"
+                f"{skipped.id}: {skipped.reason}. "
+                "The plugin will not be included; the remaining build continues."
+            )
         print(
             f"Plugin modules ({plan.mode}): {values['PLUGIN_MODULES_LABEL']} "
-            f"(sources: {values['PLUGIN_SOURCE_COUNT']})"
+            f"(sources: {values['PLUGIN_SOURCE_COUNT']}, "
+            f"skipped: {values['PLUGIN_SKIPPED_COUNT']})"
         )
         return
 

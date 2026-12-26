@@ -33,6 +33,15 @@ class Module:
     requires: Tuple[str, ...]
     conflicts: Tuple[str, ...]
     sources: Tuple[Source, ...]
+    minimum_go: str | None = None
+
+
+@dataclass(frozen=True)
+class SkippedModule:
+    """A selected optional module omitted because its environment is unavailable."""
+
+    id: str
+    reason: str
 
 
 @dataclass(frozen=True)
@@ -42,6 +51,7 @@ class Plan:
     requested: Tuple[str, ...]
     modules: Tuple[Module, ...]
     mode: str = "custom"
+    skipped: Tuple[SkippedModule, ...] = ()
 
     @property
     def ids(self) -> Tuple[str, ...]:

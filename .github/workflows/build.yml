@@ -296,17 +296,6 @@ jobs:
       - name: Test plugin builder
         run: python3 -m unittest discover -s tests -v
 
-      - name: Plan optional plugin modules
-        run: |
-          set -euo pipefail
-          python3 -m tools.plugin_builder.cli plan \
-            --selection "$PLUGIN_SELECTION" \
-            --modules-dir "$GITHUB_WORKSPACE/plugins/modules" \
-            --default-selection "$VARIANT_DIR/plugins.yml" \
-            --output "$RUNNER_TEMP/plugin-plan.json" \
-            --github-env "$GITHUB_ENV" \
-            --summary "$GITHUB_STEP_SUMMARY"
-
       - name: Build Yuzhii bl-mt798x-dhcpd U-Boot
         if: ${{ env.UBOOT_BUILD == 'true' }}
         run: |
@@ -397,6 +386,18 @@ jobs:
           cd "$OPENWRT_DIR"
           ./scripts/feeds update -a
           ./scripts/feeds install -a
+
+      - name: Plan optional plugin modules
+        run: |
+          set -euo pipefail
+          python3 -m tools.plugin_builder.cli plan \
+            --selection "$PLUGIN_SELECTION" \
+            --modules-dir "$GITHUB_WORKSPACE/plugins/modules" \
+            --default-selection "$VARIANT_DIR/plugins.yml" \
+            --openwrt-root "$OPENWRT_DIR" \
+            --output "$RUNNER_TEMP/plugin-plan.json" \
+            --github-env "$GITHUB_ENV" \
+            --summary "$GITHUB_STEP_SUMMARY"
 
       - name: Materialize optional plugin sources
         run: |
@@ -519,6 +520,8 @@ jobs:
           plugin_selection_mode=${PLUGIN_SELECTION_MODE}
           plugin_modules=${PLUGIN_MODULES_LABEL}
           plugin_source_count=${PLUGIN_SOURCE_COUNT}
+          plugin_skipped=${PLUGIN_SKIPPED_LABEL}
+          plugin_skipped_count=${PLUGIN_SKIPPED_COUNT}
           plugin_manifest=plugins-manifest.json
           uboot_included=${UBOOT_BUILD}
           uboot_supported=${UBOOT_ENABLED}
@@ -570,6 +573,7 @@ jobs:
           Friendly U-Boot included: ${UBOOT_BUILD}
           Plugin selection mode: ${PLUGIN_SELECTION_MODE}
           Optional plugin modules: ${PLUGIN_MODULES_LABEL}
+          Optional plugins skipped: ${PLUGIN_SKIPPED_LABEL}
           Wi-Fi stack: selected by the firmware variant (official mt76 or downstream vendor driver).
           This is a personal-fork build, not an official ImmortalWrt release.
 

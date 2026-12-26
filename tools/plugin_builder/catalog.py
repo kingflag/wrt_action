@@ -7,6 +7,7 @@ import re
 from pathlib import Path, PurePosixPath
 from typing import Dict, Iterable, Mapping, Tuple
 
+from .compatibility import parse_go_version
 from .model import Module, PluginError, Source
 
 _ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -26,6 +27,7 @@ _MODULE_KEYS = {
     "packages",
     "config",
     "sources",
+    "minimum_go",
 }
 _SOURCE_KEYS = {"name", "url", "commit", "dest", "remove"}
 
@@ -101,7 +103,13 @@ def _module_from_mapping(raw: Mapping[str, object], directory: str) -> Module:
     unknown = set(raw) - _MODULE_KEYS
     if unknown:
         raise PluginError(f"{directory}: unknown fields: {', '.join(sorted(unknown))}")
-    missing = _MODULE_KEYS - set(raw) - {"requires", "conflicts", "config", "sources"}
+    missing = _MODULE_KEYS - set(raw) - {
+        "requires",
+        "conflicts",
+        "config",
+        "sources",
+        "minimum_go",
+    }
     if missing:
         raise PluginError(f"{directory}: missing fields: {', '.join(sorted(missing))}")
     if raw.get("schema") != 1:
@@ -112,6 +120,10 @@ def _module_from_mapping(raw: Mapping[str, object], directory: str) -> Module:
         raise PluginError(f"{directory}: directory name must match module id {module_id!r}")
     title = _text(raw["title"], f"{directory}.title")
     description = _text(raw["description"], f"{directory}.description")
+    minimum_go = None
+    if "minimum_go" in raw:
+        minimum_go = _text(raw["minimum_go"], f"{directory}.minimum_go")
+        parse_go_version(minimum_go)
     requires = tuple(
         _validate_id(value, f"{directory}.requires")
         for value in _string_list(raw.get("requires", []), f"{directory}.requires")
@@ -151,6 +163,7 @@ def _module_from_mapping(raw: Mapping[str, object], directory: str) -> Module:
         requires=requires,
         conflicts=conflicts,
         sources=sources,
+        minimum_go=minimum_go,
     )
 
 

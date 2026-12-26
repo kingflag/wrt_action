@@ -8,10 +8,11 @@ import unittest
 from pathlib import Path
 
 from tools.plugin_builder.catalog import ModuleCatalog
+from tools.plugin_builder.compatibility import detect_go_versions
 from tools.plugin_builder.config import assignments, missing, render
 from tools.plugin_builder.documents import parse_default_document
 from tools.plugin_builder.model import PluginError, Source
-from tools.plugin_builder.report import manifest
+from tools.plugin_builder.report import env_values, manifest, markdown_summary
 from tools.plugin_builder.resolver import parse_selection, resolve
 
 
@@ -173,6 +174,109 @@ class CatalogTests(unittest.TestCase):
     def test_catalog_rejects_unknown_fields(self) -> None:
         with self.assertRaisesRegex(PluginError, "unknown fields"):
             _catalog(_definition("a", unexpected=True))
+
+    def test_catalog_accepts_and_validates_minimum_go(self) -> None:
+        catalog = _catalog(_definition("go-plugin", minimum_go="1.26.4"))
+        self.assertEqual(catalog.get("go-plugin").minimum_go, "1.26.4")
+        with self.assertRaisesRegex(PluginError, "Invalid Go version"):
+            _catalog(_definition("broken-go", minimum_go="new-go"))
+
+
+class CompatibilityTests(unittest.TestCase):
+    def test_incompatible_plugin_is_skipped_without_failing_other_plugins(self) -> None:
+        catalog = _catalog(
+            _definition("needs-new-go", minimum_go="1.26.4"),
+            _definition("works-old-go", minimum_go="1.23.4"),
+            _definition("plain"),
+        )
+        plan = resolve(
+            "works-old-go,needs-new-go,plain",
+            catalog,
+            go_versions=("1.23.12",),
+        )
+        self.assertEqual(plan.mode, "custom")
+        self.assertEqual(plan.ids, ("plain", "works-old-go"))
+        self.assertEqual(plan.requested, ("works-old-go", "needs-new-go", "plain"))
+        self.assertEqual([item.id for item in plan.skipped], ["needs-new-go"])
+        self.assertIn("Go >= 1.26.4", plan.skipped[0].reason)
+        self.assertIn("Go 1.23.12", plan.skipped[0].reason)
+        self.assertNotIn("needs-new-go", assignments(plan))
+
+    def test_dependents_of_a_skipped_plugin_are_also_skipped(self) -> None:
+        catalog = _catalog(
+            _definition("incompatible-base", minimum_go="1.26.4"),
+            _definition("dependent", requires=["incompatible-base"]),
+            _definition("independent"),
+        )
+        plan = resolve(
+            "dependent,independent",
+            catalog,
+            go_versions=("1.23.12",),
+        )
+        self.assertEqual(plan.ids, ("independent",))
+        self.assertEqual(
+            [item.id for item in plan.skipped],
+            ["dependent", "incompatible-base"],
+        )
+        reasons = {item.id: item.reason for item in plan.skipped}
+        self.assertIn("requires skipped module", reasons["dependent"])
+
+    def test_new_go_keeps_plugin_and_environment_check_is_opt_in(self) -> None:
+        catalog = _catalog(_definition("go-plugin", minimum_go="1.26.4"))
+        with_go = resolve("go-plugin", catalog, go_versions=("1.23.12", "1.26.12"))
+        self.assertEqual(with_go.ids, ("go-plugin",))
+        self.assertEqual(with_go.skipped, ())
+        without_probe = resolve("go-plugin", catalog)
+        self.assertEqual(without_probe.ids, ("go-plugin",))
+
+    def test_report_records_skipped_modules_without_their_sources(self) -> None:
+        source = {
+            "name": "repo",
+            "url": "https://github.com/example/repo.git",
+            "commit": "1" * 40,
+            "dest": "package/custom/repo",
+        }
+        catalog = _catalog(
+            _definition("go-plugin", minimum_go="1.26.4", sources=[source])
+        )
+        plan = resolve("go-plugin", catalog, go_versions=("1.23.12",))
+        data = manifest(plan)
+        self.assertEqual(data["modules"], [])
+        self.assertEqual(data["sources"], [])
+        self.assertEqual(data["config"], {})
+        self.assertEqual(data["requested"], ["go-plugin"])
+        self.assertEqual(data["skipped"][0]["id"], "go-plugin")
+        self.assertIn("Go >= 1.26.4", data["skipped"][0]["reason"])
+        summary = markdown_summary(plan)
+        self.assertIn("Skipped optional modules (1)", summary)
+        self.assertIn("no compatible optional modules", summary)
+        values = env_values(plan, Path("/tmp/plan.json"))
+        self.assertEqual(values["PLUGIN_MODULE_COUNT"], "0")
+        self.assertEqual(values["PLUGIN_SKIPPED_COUNT"], "1")
+        self.assertEqual(values["PLUGIN_SKIPPED_LABEL"], "go-plugin")
+
+    def test_detects_versioned_go_feed_recipes_and_ignores_bootstrap(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            golang = root / "feeds/packages/lang/golang"
+            recipes = {
+                "golang": ("1.23", "12"),
+                "golang1.26": ("1.26", "12"),
+                "golang1.27": ("1.27", "5"),
+                "golang-bootstrap": ("1.24", "13"),
+            }
+            for name, (major_minor, patch) in recipes.items():
+                recipe = golang / name
+                recipe.mkdir(parents=True)
+                (recipe / "Makefile").write_text(
+                    f"GO_VERSION_MAJOR_MINOR:={major_minor}\n"
+                    f"GO_VERSION_PATCH:={patch}\n",
+                    encoding="utf-8",
+                )
+            self.assertEqual(
+                detect_go_versions(root),
+                ("1.23.12", "1.26.12", "1.27.5"),
+            )
 
 
 class RepositoryLayoutTests(unittest.TestCase):

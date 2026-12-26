@@ -55,6 +55,40 @@ The default build is large: Docker, both proxy stacks and Go/Rust components
 substantially increase image size, download volume and compile time. Use
 `plugins: none` when a small pure image is needed.
 
+### Environment compatibility
+
+An optional module can declare the minimum Go toolchain it needs, for example:
+
+```json
+{
+  "minimum_go": "1.26.4"
+}
+```
+
+The plan is made after the selected ImmortalWrt feeds are installed. The
+planner reads the Go versions offered by `feeds/packages/lang/golang` and
+checks each selected module that declares `minimum_go`.
+
+- A compatible module is kept.
+- An incompatible module is omitted with a GitHub Actions `::warning` and a
+  row in the skipped-modules summary table.
+- Modules that depend on a skipped module are also skipped, with their reason
+  recorded.
+- Independent compatible modules continue; the skipped module contributes no
+  packages, config options or sources to the build.
+
+For example, `openlist2` currently contains OpenList v4.2.10 and requires Go
+1.26.4. Official ImmortalWrt 25.12 offers a suitable newer Go toolchain and
+keeps it. The pinned official 24.10 feed offers only Go 1.23.12, so that build
+warns, omits `openlist2`, and packs the other compatible plugins. The shipped
+`plugins-manifest.json` and `build-info.txt` record the included and skipped
+modules.
+
+This check covers the declared Go requirement (the current environment
+constraint). It is not a general "ignore every compiler error" mechanism:
+unexpected build errors in a plugin that was declared compatible still fail
+the build.
+
 ## Module catalog
 
 The first group uses packages present in the base feeds of both firmware
@@ -90,8 +124,8 @@ each Release records what the run actually enabled.
 ### Third-party notes
 
 - Sources are fetched from GitHub at the exact commit in the manifest into
-  the ephemeral runner's `/workdir/openwrt/package/custom/` tree. They are not
-  vendored into this repository.
+  the build tree's `package/custom/` directory. They are not vendored into
+  this repository.
 - Each third-party project keeps its own license and copyright. Review those
   terms before redistributing a resulting image. `lucky`'s upstream binary
   recipe currently uses `PKG_HASH:=skip`; the source-tree commit is pinned,
@@ -174,6 +208,9 @@ Rules enforced by the loader:
   package) and is restricted to `feeds/` or `package/`.
 - `requires` and `conflicts` must name existing modules. Modern features can
   reuse this dependency resolver without editing the workflow.
+- `minimum_go` is an optional numeric minimum such as `"1.26.4"`. After feeds
+  are installed, a module that cannot be satisfied is warned about and skipped
+  together with its dependents; the independent remaining modules still build.
 
 Run the local checks from the repository root:
 
@@ -184,8 +221,8 @@ python3 -m tools.plugin_builder.cli plan --selection ttyd,aurora --output /tmp/p
 
 Because every variant currently defaults to the full catalog, also add the new
 `id` to each `devices/<device>/variants/<variant>/plugins.yml` if it should be
-part of the default build. The unit tests check that all four lists match the
-catalog. To verify the default plan explicitly:
+part of the default build. The unit tests check that all eight variant lists
+match the catalog. To verify the default plan explicitly:
 
 ```text
 python3 -m tools.plugin_builder.cli plan --selection default \

@@ -138,6 +138,14 @@ package options and runs `make defconfig` / `make`. If
 pinned source checkout before configuration. There are no monolithic
 `diy-part` scripts.
 
+Each selected module is checked against the Go toolchains offered by the
+installed firmware feeds. A declared-incompatible module (and anything that
+depends on it) produces a warning and is omitted from config, sources and the
+image; other compatible plugins still build. For example, official 24.10 only
+offers Go 1.23.12 while the pinned `openlist2` needs Go >= 1.26.4, so that
+variant warns and packs the remaining plugins. Official 25.12 packs all 19.
+See the [plugin compatibility notes](plugins/README.md#environment-compatibility).
+
 ### Runner selection and caches
 
 The `runner` input selects the job's `runs-on` target:
@@ -209,7 +217,8 @@ The flat bundle contains:
   `Yuzhii0718/bl-mt798x-dhcpd`
 - `build-info.txt`: firmware variant/version/kernel, both source repositories
   and commits, device, U-Boot settings, whether a variant patch was applied,
-  optional plugin IDs/source count, build time, workflow run and release tag
+  included/skipped optional plugin IDs and source count, build time, workflow
+  run and release tag
 - `firmware.env`: the selected immutable firmware source pins
 - `plugins-manifest.json`: selected module IDs, requested package/config
   overrides, and every included third-party source URL plus full commit SHA

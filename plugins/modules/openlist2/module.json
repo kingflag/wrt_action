@@ -3,6 +3,7 @@
   "id": "openlist2",
   "title": "OpenList2",
   "description": "OpenList2 web file listing and LuCI panel from a pinned third-party repository.",
+  "minimum_go": "1.26.4",
   "requires": [],
   "conflicts": [],
   "packages": ["luci-app-openlist2"],
