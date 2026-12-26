@@ -114,9 +114,18 @@ $RUNNER_WORKSPACE/wrt_action-build-cache/<device>/<owner>/<repo>/<branch>/
 
 Same target and resolved commit reuses downloads, host tools and compiled
 packages. If a pinned commit changes, or a `track_latest` branch moves, the
-incompatible source/build tree is recreated for the new commit. The branch's `ref` in its repository manifest is the full commit SHA
-recorded in the build metadata. A GitHub-hosted job starts with an empty
-ephemeral cache each run.
+incompatible source/build tree is recreated for the new commit. Pinned branches
+record their full commit SHA in the repository manifest. A `track_latest`
+branch is resolved at build time and the actual commit is recorded in the
+build metadata. A GitHub-hosted job starts with an empty ephemeral cache each
+run.
+
+Release publication uses the repository Actions secret `RELEASE_TOKEN` when
+present, falling back to the workflow `github.token`. The dedicated token is
+needed because long self-hosted runs occasionally received HTTP 403 from the
+Release API even though the job log reported `Contents: write`. The secret is
+only passed to the final `Create GitHub release` step; rotate it if the
+underlying personal credential is rotated or revoked.
 
 ## Optional plugins and compatibility
 
