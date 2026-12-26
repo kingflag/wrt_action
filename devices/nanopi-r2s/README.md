@@ -24,6 +24,10 @@ Both branches already define the upstream profile `friendlyarm_nanopi-r2s`, the
 RK3328 DTS and its in-tree U-Boot/Rockchip boot-chain recipe. No target needs a
 `support.patch`.
 
+The R2S build uses a 512 MB squashfs rootfs partition. Ext4 rootfs generation
+is disabled because the full optional-plugin set does not fit the upstream
+default partition and a separate ext4 image is not part of this bundle.
+
 ## Boot and installation
 
 The resulting `squashfs-sysupgrade.img.gz` is a complete microSD image for this
