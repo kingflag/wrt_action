@@ -286,6 +286,12 @@ class RepositoryLayoutTests(unittest.TestCase):
         self.assertEqual(list((root / "devices").glob("*/variants")), [])
         patch = root / "devices/aigo-ags21/targets/padavanonly/immortalwrt-mt798x-mtwifi/openwrt-24.10-6.6/support.patch"
         self.assertTrue(patch.is_file())
+        self.assertTrue(
+            (root / "devices/nanopi-r2s/targets/immortalwrt/immortalwrt/openwrt-24.10/support.patch").is_file()
+        )
+        self.assertFalse(
+            (root / "devices/nanopi-r2s/targets/immortalwrt/immortalwrt/openwrt-25.12/support.patch").exists()
+        )
         self.assertFalse(
             (root / "devices/clx-s20p/targets/padavanonly/immortalwrt-mt798x-mtwifi/openwrt-24.10-6.6/support.patch").exists()
         )

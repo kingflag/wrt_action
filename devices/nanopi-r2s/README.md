@@ -21,8 +21,10 @@ and boot metadata is in [device.json](device.json).
 | `immortalwrt/immortalwrt` | `openwrt-24.10` | 24.10 / Linux 6.6 | [target notes](targets/immortalwrt/immortalwrt/openwrt-24.10/README.md) |
 
 Both branches already define the upstream profile `friendlyarm_nanopi-r2s`, the
-RK3328 DTS and its in-tree U-Boot/Rockchip boot-chain recipe. No target needs a
-`support.patch`.
+RK3328 DTS and its in-tree U-Boot/Rockchip boot-chain recipe. The R2S itself
+needs no DTS or profile patch. The 24.10 target carries a small `support.patch`
+that removes an unrelated RK3566 overclock recipe broken against the pinned
+kernel's DTS; it does not modify the R2S device tree.
 
 The R2S build uses a 512 MB squashfs rootfs partition. Ext4 rootfs generation
 is disabled because the full optional-plugin set does not fit the upstream

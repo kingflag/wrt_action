@@ -8,8 +8,12 @@ upstream source tree.
 - Firmware: `immortalwrt/immortalwrt`, branch `openwrt-24.10`, commit
   `dddb32150f89291c0b68e58dfdf098bfee0691fa`, Linux 6.6.
 - The upstream tree already defines `friendlyarm_nanopi-r2s` (Rockchip RK3328,
-  `friendlyarm_nanopi-r2s-squashfs-sysupgrade.img.gz`). No source patch is
-  needed.
+  `friendlyarm_nanopi-r2s-squashfs-sysupgrade.img.gz`). The target does not
+  need a DTS or profile patch for R2S itself.
+- [support.patch](support.patch) removes the unrelated RK3566 overclock patch
+  `993-rockchip-rk3566-unlock-2.0-GHz.patch`, whose old `&cpu0_opp_table`
+  reference breaks this pinned 24.10 kernel's all-DTB build. Removing it only
+  drops an overclock for other RK3566 boards and does not change the R2S DTS.
 - Hardware drivers include `kmod-usb-net-rtl8152` and `kmod-usb3` for the R2S
   second Ethernet port over USB 3.0.
 - The build uses a 512 MB squashfs rootfs; ext4 image generation is disabled.
