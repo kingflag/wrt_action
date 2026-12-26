@@ -186,6 +186,15 @@ jobs:
         if: ${{ env.UBOOT_BUILD == 'true' }}
         run: |
           set -euo pipefail
+          # The pinned ATF makeconfig helper looks for a command named
+          # `python`, while Ubuntu 24.04 only installs `python3` by default.
+          # Expose a step-local python3 wrapper instead of requiring sudo or
+          # modifying the host's system Python packages.
+          python_bin_dir="$RUNNER_TEMP/uboot-python-bin"
+          mkdir -p "$python_bin_dir"
+          ln -sf "$(command -v python3)" "$python_bin_dir/python"
+          export PATH="$python_bin_dir:$PATH"
+          python --version
           cd "$UBOOT_DIR"
           chmod +x build.sh compile_atf.sh
           export BOARD="$UBOOT_BOARD"
