@@ -62,7 +62,7 @@ concurrency:
 
 env:
   TZ: Asia/Shanghai
-  BUILD_JOBS: ${{ inputs.runner == 'ubuntu-24.04' && '4' || '8' }}
+  BUILD_JOBS: "4"
   DEVICE: ${{ inputs.device }}
   REPOSITORY: ${{ inputs.repository }}
   BRANCH: ${{ inputs.branch }}

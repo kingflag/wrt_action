@@ -96,12 +96,15 @@ The `runner` input selects the job's `runs-on` target:
 
 | `runner` | Actual runner | Setup | Build jobs |
 | --- | --- | --- | ---: |
-| `self-hosted` (default) | Dedicated WSL2 Ubuntu 24.04 runner (`self-hosted` label) | Verify preinstalled tools; no sudo | 8 |
+| `self-hosted` (default) | Dedicated WSL2 Ubuntu 24.04 runner (`self-hosted` label) | Verify preinstalled tools; no sudo | 4 |
 | `ubuntu-24.04` | GitHub-hosted runner | Clean workspace and install dependencies automatically | 4 |
 
 The self-hosted runner user does not need sudo. Its preinstalled tools include
 the ImmortalWrt build dependencies, `gcc-aarch64-linux-gnu`,
 `qemu-aarch64-static`, `python3-yaml`, `gh`, `git` and `make`.
+Both runner types use four parallel build jobs: the 23 GiB WSL VM reached
+22.3 GiB peak memory with eight jobs during a full downstream-plugin link.
+Reducing to four trades some compile time for avoiding memory-pressure kills.
 
 The persistent cache is outside the checked-out repository and is keyed by the
 canonical target coordinates:
