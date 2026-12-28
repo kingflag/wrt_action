@@ -40,12 +40,12 @@ on:
         default: default
         type: string
       runner:
-        description: "Runner target: ubuntu-24.04 is GitHub-hosted; self-hosted uses the dedicated WSL runner"
+        description: "Runner target: github-hosted uses GitHub-hosted Ubuntu 24.04; self-hosted uses the dedicated WSL runner"
         required: true
-        default: ubuntu-24.04
+        default: github-hosted
         type: choice
         options:
-          - ubuntu-24.04
+          - github-hosted
           - self-hosted
       build_friendly_uboot:
         description: Also build Yuzhii bl-mt798x-dhcpd FIP and BL2 (devices with UBOOT_ENABLED=false always skip it)
@@ -72,7 +72,7 @@ env:
 jobs:
   build:
     name: Build ${{ inputs.device }} on ${{ inputs.repository }}@${{ inputs.branch }}
-    runs-on: ${{ inputs.runner }}
+    runs-on: ${{ inputs.runner == 'github-hosted' && 'ubuntu-24.04' || inputs.runner }}
     timeout-minutes: 350
 
     steps:

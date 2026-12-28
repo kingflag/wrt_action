@@ -66,7 +66,7 @@ definitions.
 3. Choose `plugins`: `default` reads that target's `plugins.yml`, `none`
    produces a pure firmware, or enter comma-separated module IDs such as
    `ttyd,diskman`.
-4. Choose `runner`: `ubuntu-24.04` (default, GitHub-hosted) or
+4. Choose `runner`: `github-hosted` (default, GitHub-hosted Ubuntu 24.04) or
    `self-hosted` (dedicated WSL2 runner).
 5. Keep `build_friendly_uboot` enabled if the device supports Yuzhii
    `bl-mt798x-dhcpd` U-Boot. BPI-R3 Mini sets `uboot.enabled=false` and always
@@ -96,7 +96,7 @@ The `runner` input selects the job's `runs-on` target:
 
 | `runner` | Actual runner | Setup | Build jobs |
 | --- | --- | --- | ---: |
-| `ubuntu-24.04` (default) | GitHub-hosted runner | Clean workspace and install dependencies automatically | 4 |
+| `github-hosted` (default) | GitHub-hosted `ubuntu-24.04` runner | Clean workspace and install dependencies automatically | 4 |
 | `self-hosted` | Dedicated WSL2 Ubuntu 24.04 runner (`self-hosted` label) | Verify preinstalled tools; no sudo | 4 |
 
 The self-hosted runner user does not need sudo. Its preinstalled tools include
