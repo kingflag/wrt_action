@@ -40,13 +40,13 @@ on:
         default: default
         type: string
       runner:
-        description: "Runner target: self-hosted uses the dedicated WSL runner; ubuntu-24.04 uses GitHub-hosted"
+        description: "Runner target: ubuntu-24.04 is GitHub-hosted; self-hosted uses the dedicated WSL runner"
         required: true
-        default: self-hosted
+        default: ubuntu-24.04
         type: choice
         options:
-          - self-hosted
           - ubuntu-24.04
+          - self-hosted
       build_friendly_uboot:
         description: Also build Yuzhii bl-mt798x-dhcpd FIP and BL2 (devices with UBOOT_ENABLED=false always skip it)
         required: false

@@ -93,6 +93,8 @@ class TargetCatalogTests(unittest.TestCase):
         self.assertEqual(dispatch["repository"]["options"], list(self.catalog.repository_options))
         self.assertEqual(set(dispatch["branch"]["options"]), set(self.catalog.branch_options))
         self.assertEqual(set(dispatch["device"]["options"]), set(self.catalog.device_options))
+        self.assertEqual(dispatch["runner"]["default"], "ubuntu-24.04")
+        self.assertEqual(set(dispatch["runner"]["options"]), {"ubuntu-24.04", "self-hosted"})
         target = self.catalog.resolve(
             dispatch["repository"]["default"],
             dispatch["branch"]["default"],
