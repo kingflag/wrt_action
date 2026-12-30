@@ -52,7 +52,7 @@ class Module:
     sources: Tuple[Source, ...]
     minimum_go: str | None = None
     compatibility: Compatibility | None = None
-    default_enabled: bool = True
+    enable: bool = True
     overlays: Tuple[str, ...] = ()
 
 

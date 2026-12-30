@@ -1,5 +1,6 @@
 {
   "schema": 1,
+  "enable": true,
   "id": "authshield",
   "title": "AuthShield",
   "description": "Login intrusion prevention using nftables, from a pinned third-party repository.",

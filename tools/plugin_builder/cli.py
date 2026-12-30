@@ -11,11 +11,10 @@ from typing import Iterable, Sequence
 from .catalog import ModuleCatalog
 from .compatibility import detect_go_versions
 from .config import assignments, missing, render
-from .documents import parse_default_document
 from .model import EnvironmentFacts, PluginError, Source
 from .overlays import install_overlays
 from .report import env_values, markdown_summary, write_manifest
-from .resolver import resolve
+from .resolver import resolve_enabled
 from .sources import install_sources
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -26,13 +25,7 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
 
-    plan = commands.add_parser("plan", help="validate selection and write a JSON plan")
-    plan.add_argument("--selection", default="")
-    plan.add_argument(
-        "--default-selection",
-        type=Path,
-        help="per-device plugin list used by the 'default' selection",
-    )
+    plan = commands.add_parser("plan", help="read enabled module manifests and write a JSON plan")
     plan.add_argument("--modules-dir", type=Path, default=DEFAULT_MODULES)
     plan.add_argument(
         "--openwrt-root",
@@ -99,11 +92,6 @@ def _append_github_env(path: Path, values: dict[str, str]) -> None:
 def _run(args: argparse.Namespace) -> None:
     if args.command == "plan":
         catalog = ModuleCatalog.from_directory(args.modules_dir)
-        default_modules = ()
-        if args.default_selection:
-            default_modules = parse_default_document(
-                args.default_selection.read_text(encoding="utf-8")
-            )
         go_versions = (
             detect_go_versions(args.openwrt_root)
             if args.openwrt_root is not None
@@ -115,10 +103,8 @@ def _run(args: argparse.Namespace) -> None:
                 firmware_version=args.firmware_version,
                 target_subdir=args.target_subdir,
             )
-        plan = resolve(
-            args.selection,
+        plan = resolve_enabled(
             catalog,
-            default_modules,
             go_versions=go_versions,
             environment=environment,
         )

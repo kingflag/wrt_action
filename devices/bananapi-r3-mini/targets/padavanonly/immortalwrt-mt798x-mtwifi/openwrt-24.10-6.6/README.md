@@ -17,7 +17,7 @@ Personal-fork `padavanonly/immortalwrt-mt798x-mtwifi@openwrt-24.10-6.6` variant 
   `CONFIG_TARGET_DEVICE_PACKAGES_...` and replaced by `kmod-mt_wifi`,
   `kmod-warp` and `kmod-conninfra`.
 - `airoha-en8811h-firmware` is enabled for the two 2.5GbE PHYs.
-- Optional plugin modules are controlled by [plugins.yml](plugins.yml).
+- Optional plugin modules are enabled by each module manifest `enable` flag.
 - No Yuzhii `bl-mt798x-dhcpd` U-Boot is built (`UBOOT_ENABLED="false"`).
 
 This is a personal-fork build using MediaTek proprietary Wi-Fi packages. It is

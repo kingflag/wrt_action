@@ -1,5 +1,6 @@
 {
   "schema": 1,
+  "enable": true,
   "id": "ksmbd",
   "title": "KSMBD kernel file server",
   "description": "KSMBD server and LuCI share management. Do not enable its service together with Samba 4.",

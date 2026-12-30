@@ -1,5 +1,6 @@
 {
   "schema": 1,
+  "enable": true,
   "id": "openclash",
   "title": "OpenClash",
   "description": "Clash/Mihomo-compatible proxy panel from the chasey-dev ImmortalWrt 25.12 feeds.",

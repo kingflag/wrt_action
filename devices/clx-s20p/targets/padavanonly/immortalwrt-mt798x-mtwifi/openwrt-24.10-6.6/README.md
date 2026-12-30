@@ -11,8 +11,8 @@ Personal-fork `padavanonly/immortalwrt-mt798x-mtwifi@openwrt-24.10-6.6` variant 
   profile (vendor `Super Gateway`, model `S20P`). No source patch is required.
 - The firmware configuration is derived from padavanonly's
   `defconfig/mt7975-ipailna-high-power_dae.config`, trimmed to the
-  `supergateway_s20p` target. Optional plugin modules are controlled by
-  [plugins.yml](plugins.yml).
+  `supergateway_s20p` target. Optional plugin modules are enabled by each
+  module manifest `enable` flag.
 - Friendly U-Boot/ATF: `Yuzhii0718/bl-mt798x-dhcpd` commit
   `e4cf4dc72d451dc7a86c9508390ad5a2e50743c4`, board `clx_s20`, SoC
   `mt7986`, `SP2`, variant `default`, theme `bootstrap`.

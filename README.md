@@ -38,7 +38,6 @@ devices/<device>/
   README.md                               Hardware and supported-target index
   targets/<owner>/<repo>/<branch>/
     firmware.config                       Device config for this repository/branch
-    plugins.yml                           Default optional modules for this target
     required-config.txt                   Symbols verified after make defconfig
     required-artifacts.txt                Images required in this target's bundle
     output-subdir.txt                     Relative bin/targets output directory
@@ -63,9 +62,8 @@ definitions.
 2. Choose `repository`, then `branch`, then `device`. Repository and branch
    names are the actual GitHub coordinates. Branch names are not unique across
    repositories, so the validator always checks the full tuple.
-3. Choose `plugins`: `default` reads that target's `plugins.yml`, `none`
-   produces a pure firmware, or enter comma-separated module IDs such as
-   `ttyd,diskman`.
+3. Plugin inclusion is configured by each `plugins/modules/<id>/module.json`
+   through `"enable": true/false`. The workflow has no plugin selection input.
 4. Choose `runner`: `github-hosted` (default, GitHub-hosted Ubuntu 24.04) or
    `self-hosted` (dedicated WSL2 runner).
 5. Keep `build_friendly_uboot` enabled if the device supports Yuzhii
@@ -236,5 +234,5 @@ Run local checks from the repository root:
 ```text
 python3 -m unittest discover -s tests -v
 python3 -m tools.build_catalog.cli list
-python3 -m tools.plugin_builder.cli plan --selection none --output /tmp/pure-plan.json
+python3 -m tools.plugin_builder.cli plan --output /tmp/plan.json
 ```

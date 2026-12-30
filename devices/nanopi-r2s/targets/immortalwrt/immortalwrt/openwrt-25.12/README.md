@@ -13,8 +13,7 @@ upstream source tree.
 - Hardware drivers include `kmod-usb-net-rtl8152` and `kmod-usb3` for the R2S
   second Ethernet port over USB 3.0.
 - The build uses a 512 MB squashfs rootfs; ext4 image generation is disabled.
-- Optional plugin modules are controlled by [plugins.yml](plugins.yml) and
-  default to the full catalog.
+- Optional plugin modules are enabled by each module manifest `enable` flag.
 - This is a full microSD image with the in-tree Rockchip PIN64 boot flow. It
   does not use the MT798x Yuzhii U-Boot.
 

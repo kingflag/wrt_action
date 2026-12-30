@@ -1,5 +1,6 @@
 {
   "schema": 1,
+  "enable": true,
   "id": "watchdog",
   "title": "Route security watchdog",
   "description": "Watchdog helper and LuCI panel from a pinned third-party repository.",

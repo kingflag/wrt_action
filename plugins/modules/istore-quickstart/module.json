@@ -1,5 +1,6 @@
 {
   "schema": 1,
+  "enable": false,
   "id": "istore-quickstart",
   "title": "iStoreOS Quickstart dashboard",
   "description": "Quickstart dashboard, iStore app center and required services from pinned upstream sources. Opt-in while the UI is hardware-validated.",
@@ -62,6 +63,5 @@
   "compatibility": {
     "firmware_versions": ["24.10", "25.12"],
     "target_subdirs": ["mediatek/filogic"]
-  },
-  "default_enabled": false
+  }
 }

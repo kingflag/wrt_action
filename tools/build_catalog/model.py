@@ -73,7 +73,6 @@ class Target:
             "firmware.config",
             "required-config.txt",
             "required-artifacts.txt",
-            "plugins.yml",
             "README.md",
             "output-subdir.txt",
         )

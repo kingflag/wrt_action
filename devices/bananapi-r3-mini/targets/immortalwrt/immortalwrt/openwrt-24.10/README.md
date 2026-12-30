@@ -17,8 +17,7 @@ the ImmortalWrt upstream source tree without the MediaTek vendor Wi-Fi stack.
 - The profile's other packages are kept: `kmod-hwmon-pwmfan`,
   `kmod-phy-airoha-en8811h`, `kmod-usb3`, `f2fsck`, `mkf2fs`, `automount`, plus
   `airoha-en8811h-firmware` for the two 2.5GbE PHYs.
-- Optional plugin modules are controlled by [plugins.yml](plugins.yml) and
-  default to the full catalog.
+- Optional plugin modules are enabled by each module manifest `enable` flag.
 - No Yuzhii `bl-mt798x-dhcpd` U-Boot is built (`UBOOT_ENABLED="false"`); the
   official in-tree preloader/FIP images are bundled instead.
 

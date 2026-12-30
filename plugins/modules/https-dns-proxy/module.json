@@ -1,5 +1,6 @@
 {
   "schema": 1,
+  "enable": true,
   "id": "https-dns-proxy",
   "title": "HTTPS DNS Proxy",
   "description": "DNS-over-HTTPS proxy service and its LuCI application from the ImmortalWrt feeds.",

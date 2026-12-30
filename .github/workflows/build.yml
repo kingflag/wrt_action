@@ -34,11 +34,6 @@ on:
           - aigo-ags21
           - clx-s20p
           - nanopi-r2s
-      plugins:
-        description: "'default' uses the target plugins.yml; 'none' is pure; or enter comma-separated module IDs."
-        required: false
-        default: default
-        type: string
       runner:
         description: "Runner target: github-hosted uses GitHub-hosted Ubuntu 24.04; self-hosted uses the dedicated WSL runner"
         required: true
@@ -67,7 +62,6 @@ env:
   REPOSITORY: ${{ inputs.repository }}
   BRANCH: ${{ inputs.branch }}
   BUILD_FRIENDLY_UBOOT: ${{ inputs.build_friendly_uboot }}
-  PLUGIN_SELECTION: ${{ inputs.plugins }}
 
 jobs:
   build:
@@ -300,9 +294,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -m tools.plugin_builder.cli plan \
-            --selection "$PLUGIN_SELECTION" \
             --modules-dir "$GITHUB_WORKSPACE/plugins/modules" \
-            --default-selection "$TARGET_DIR/plugins.yml" \
             --openwrt-root "$OPENWRT_DIR" \
             --firmware-version "$FIRMWARE_VERSION" \
             --target-subdir "$TARGET_OUTPUT_SUBDIR" \
@@ -397,7 +389,6 @@ jobs:
           FIRMWARE_BRANCH="${FIRMWARE_BRANCH}"
           FIRMWARE_REF="${FIRMWARE_REF}"
           EOF
-          cp "$TARGET_DIR/plugins.yml" dist/device-plugin-defaults.yml
           PYTHONPATH="$GITHUB_WORKSPACE" python3 -m tools.plugin_builder.cli export-report \
             --plan "$PLUGIN_PLAN" \
             --output dist/plugins-manifest.json
@@ -443,7 +434,7 @@ jobs:
           firmware_source_commit=${FIRMWARE_SOURCE_SHA}
           firmware_config=${FIRMWARE_CONFIG}
           firmware_device_support_patch=${FIRMWARE_PATCHED}
-          plugin_selection_mode=${PLUGIN_SELECTION_MODE}
+          plugin_mode=${PLUGIN_MODE}
           plugin_modules=${PLUGIN_MODULES_LABEL}
           plugin_source_count=${PLUGIN_SOURCE_COUNT}
           plugin_skipped=${PLUGIN_SKIPPED_LABEL}
@@ -498,7 +489,7 @@ jobs:
           Device: ${DEVICE_NAME} (${DEVICE})
           Target: ${TARGET_ID} (ImmortalWrt ${FIRMWARE_VERSION}, Linux ${KERNEL_VERSION})
           Friendly U-Boot included: ${UBOOT_BUILD}
-          Plugin selection mode: ${PLUGIN_SELECTION_MODE}
+          Optional plugin mode: ${PLUGIN_MODE}
           Optional plugin modules: ${PLUGIN_MODULES_LABEL}
           Optional plugins skipped: ${PLUGIN_SKIPPED_LABEL}
           Wi-Fi stack: selected by the target source (mainline mt76 or downstream vendor driver).
