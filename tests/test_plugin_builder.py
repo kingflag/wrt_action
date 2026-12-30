@@ -147,12 +147,11 @@ class CatalogTests(unittest.TestCase):
         catalog = ModuleCatalog.from_directory(root / "plugins" / "modules")
         expected = {module.id for module in catalog if module.enable}
         self.assertIn("istore-quickstart", catalog.ids)
-        self.assertNotIn("istore-quickstart", expected)
-        self.assertEqual(len(expected), 20)
+        self.assertEqual(expected, {"istore-quickstart"})
         self.assertEqual(list((root / "devices").glob("*/targets/*/*/*/plugins.yml")), [])
         plan = resolve_enabled(catalog)
         self.assertEqual(plan.mode, "configured")
-        self.assertEqual(set(plan.ids), expected)
+        self.assertEqual(plan.ids, ("aurora", "istore-quickstart"))
 
     def test_required_dependency_is_included_even_if_own_enable_is_false(self) -> None:
         catalog = _catalog(
@@ -362,7 +361,7 @@ class ConfigTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         catalog = ModuleCatalog.from_directory(root / "plugins" / "modules")
         module = catalog.get("istore-quickstart")
-        self.assertFalse(module.enable)
+        self.assertTrue(module.enable)
         self.assertTrue(all(isinstance(item.enable, bool) for item in catalog))
         self.assertIn("aurora", module.requires)
         self.assertEqual(module.compatibility.firmware_versions, ("24.10", "25.12"))

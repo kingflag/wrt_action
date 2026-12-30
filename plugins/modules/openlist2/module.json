@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "enable": true,
+  "enable": false,
   "id": "openlist2",
   "title": "OpenList2",
   "description": "OpenList2 web file listing and LuCI panel from a pinned third-party repository.",

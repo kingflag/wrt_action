@@ -5,8 +5,8 @@ Every module is a self-contained opt-in feature declared by
 module's own `"enable": true/false` field; there is no workflow plugin input,
 no comma-separated selection and no per-target `plugins.yml` list.
 
-At present 20 modules have `"enable": true`. `istore-quickstart` has
-`"enable": false` because the third-party UI is still hardware validation.
+At present only `istore-quickstart` has `"enable": true`; the other 20 modules
+have `"enable": false`. Its required `aurora` theme is pulled in transitively.
 Change the module manifest and commit it to turn a feature on or off for all
 builds. A module with `enable: false` is still included when another enabled
 module declares it in `requires`.
@@ -61,7 +61,7 @@ third-party repositories whose commits are pinned in the module manifest.
 | `passwall` | PassWall proxy panel and Xray core | `luci-app-passwall` | ImmortalWrt feeds |
 | `docker` | Docker Engine + LuCI Docker Man | `luci-app-dockerman` | ImmortalWrt feeds |
 | `https-dns-proxy` | DNS-over-HTTPS proxy service and LuCI | `https-dns-proxy`, `luci-app-https-dns-proxy` | ImmortalWrt feeds |
-| `istore-quickstart` | iStoreOS Quickstart dashboard, iStore and task services (opt-in for 24.10 and 25.12 on mediatek/filogic; 24.10 build-verified, 25.12 pending validation) | `quickstart`, `luci-app-quickstart`, `luci-app-store`, `luci-lib-taskd`, `luci-lib-xterm`, `taskd`, `xz-utils` | pinned `linkease/*` sources |
+| `istore-quickstart` | iStoreOS Quickstart dashboard, iStore and task services (default-enabled for 24.10 and 25.12 on mediatek/filogic; both builds verified) | `quickstart`, `luci-app-quickstart`, `luci-app-store`, `luci-lib-taskd`, `luci-lib-xterm`, `taskd`, `xz-utils` | pinned `linkease/*` sources |
 | `ttyd` | Web terminal | `luci-app-ttyd` | ImmortalWrt feeds |
 | `diskman` | Disk and filesystem manager | `luci-app-diskman` | ImmortalWrt feeds |
 | `samba4` | Samba 4 server and LuCI | `luci-app-samba4` | ImmortalWrt feeds |

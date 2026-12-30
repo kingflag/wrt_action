@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "enable": true,
+  "enable": false,
   "id": "poweroffdevice",
   "title": "Power Off Device",
   "description": "LuCI page for an orderly device power-off from a pinned third-party repository.",
