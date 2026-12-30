@@ -9,6 +9,7 @@ modules:
   - ddns
   - diskman
   - docker
+  - https-dns-proxy
   - ksmbd
   - lucky
   - openclash

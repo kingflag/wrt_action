@@ -2,7 +2,7 @@
 
 Each resolved build target has its own default module list in
 `devices/<device>/targets/<owner>/<repo>/<branch>/plugins.yml`. All ten
-current target lists contain all 19 modules. The workflow's `plugins` input
+current target lists contain all 20 modules. The workflow's `plugins` input
 defaults to `default`, which reads the selected target's file; `none` produces
 firmware with no optional modules. Selecting a third-party module fetches its
 declared source repository at a pinned full commit.
@@ -98,6 +98,7 @@ third-party repositories whose commits are pinned in the module manifest.
 | `openclash` | OpenClash proxy panel | `luci-app-openclash` | ImmortalWrt feeds |
 | `passwall` | PassWall proxy panel and Xray core | `luci-app-passwall` | ImmortalWrt feeds |
 | `docker` | Docker Engine + LuCI Docker Man | `luci-app-dockerman` | ImmortalWrt feeds |
+| `https-dns-proxy` | DNS-over-HTTPS proxy service and LuCI | `https-dns-proxy`, `luci-app-https-dns-proxy` | ImmortalWrt feeds |
 | `ttyd` | Web terminal | `luci-app-ttyd` | ImmortalWrt feeds |
 | `diskman` | Disk and filesystem manager | `luci-app-diskman` | ImmortalWrt feeds |
 | `samba4` | Samba 4 server and LuCI | `luci-app-samba4` | ImmortalWrt feeds |

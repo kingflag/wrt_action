@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "https-dns-proxy",
+  "title": "HTTPS DNS Proxy",
+  "description": "DNS-over-HTTPS proxy service and its LuCI application from the ImmortalWrt feeds.",
+  "requires": [],
+  "conflicts": [],
+  "packages": ["https-dns-proxy", "luci-app-https-dns-proxy"],
+  "config": [],
+  "sources": []
+}
