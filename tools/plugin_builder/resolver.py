@@ -8,7 +8,7 @@ from typing import Dict, List, Sequence, Set
 
 from .catalog import ModuleCatalog
 from .compatibility import parse_go_version
-from .model import Module, Plan, PluginError, SkippedModule, Source
+from .model import EnvironmentFacts, Module, Plan, PluginError, SkippedModule, Source
 
 _ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
@@ -55,6 +55,27 @@ def _check_conflicts(modules: Sequence[Module]) -> None:
             )
 
 
+def _incompatible_reason(module: Module, facts: EnvironmentFacts | None) -> str | None:
+    if facts is None or module.compatibility is None:
+        return None
+    limits = module.compatibility
+    if limits.firmware_versions:
+        offered = facts.firmware_version or "unknown"
+        if offered not in limits.firmware_versions:
+            return (
+                f"supports firmware {', '.join(limits.firmware_versions)}, "
+                f"but the target uses {offered}"
+            )
+    if limits.target_subdirs:
+        offered = facts.target_subdir or "unknown"
+        if offered not in limits.target_subdirs:
+            return (
+                f"supports target {', '.join(limits.target_subdirs)}, "
+                f"but the target is {offered}"
+            )
+    return None
+
+
 def _check_source_collisions(modules: Sequence[Module]) -> None:
     by_destination: Dict[str, Set[Source]] = defaultdict(set)
     by_name: Dict[str, Set[Source]] = defaultdict(set)
@@ -78,6 +99,7 @@ def resolve(
     default_modules: Sequence[str] = (),
     *,
     go_versions: Sequence[str] | None = None,
+    environment: EnvironmentFacts | None = None,
 ) -> Plan:
     """Resolve a selection, with ``default``/empty using the device profile.
 
@@ -112,6 +134,8 @@ def resolve(
             raise PluginError(f"Dependency cycle: {cycle}")
         module = catalog.get(module_id)
         reason = _unavailable_go_reason(module, go_versions)
+        if reason is None:
+            reason = _incompatible_reason(module, environment)
         if reason is not None:
             skipped[module.id] = SkippedModule(id=module.id, reason=reason)
             return False

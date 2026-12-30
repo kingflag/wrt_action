@@ -29,6 +29,7 @@ def manifest(plan: Plan) -> dict:
                 "commit": source.commit,
                 "dest": source.destination,
                 "remove": list(source.remove),
+                "subdir": source.subdir,
                 "modules": sorted(owners[source]),
             }
         )
@@ -46,6 +47,16 @@ def manifest(plan: Plan) -> dict:
                 "requires": list(module.requires),
                 "conflicts": list(module.conflicts),
                 "minimum_go": module.minimum_go,
+                "default_enabled": module.default_enabled,
+                "compatibility": (
+                    {
+                        "firmware_versions": list(module.compatibility.firmware_versions),
+                        "target_subdirs": list(module.compatibility.target_subdirs),
+                    }
+                    if module.compatibility is not None
+                    else None
+                ),
+                "overlays": list(module.overlays),
             }
             for module in plan.modules
         ],
@@ -55,6 +66,7 @@ def manifest(plan: Plan) -> dict:
         ],
         "config": dict(sorted(assignments(plan).items())),
         "sources": sources,
+        "overlays": sorted({path for module in plan.modules for path in module.overlays}),
     }
 
 

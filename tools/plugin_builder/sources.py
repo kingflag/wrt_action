@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path, PurePosixPath
 from typing import Iterable, Sequence
 
@@ -46,6 +47,32 @@ def install_source(openwrt_root: Path, source: Source) -> None:
         shutil.rmtree(destination)
     destination.parent.mkdir(parents=True, exist_ok=True)
 
+    if source.subdir:
+        # Fetch outside the package tree so a cleanup failure can never leave a
+        # partial repository visible to OpenWrt's package scanner.
+        temporary = Path(tempfile.mkdtemp(prefix="wrt-action-source-"))
+        try:
+            _fetch(temporary, source)
+            selected = _inside(temporary, source.subdir)
+            if not selected.is_dir() or selected.is_symlink():
+                raise PluginError(
+                    f"Source {source.name} has no directory subdir {source.subdir!r}"
+                )
+            for child in selected.rglob("*"):
+                if child.is_symlink():
+                    raise PluginError(
+                        f"Source {source.name} contains unsupported symlink: "
+                        f"{child.relative_to(temporary).as_posix()}"
+                    )
+            shutil.copytree(selected, destination)
+        finally:
+            shutil.rmtree(temporary, ignore_errors=True)
+        return
+
+    _fetch(destination, source)
+
+
+def _fetch(destination: Path, source: Source) -> None:
     _git("init", "-q", str(destination))
     _git("-C", str(destination), "remote", "add", "origin", source.url)
     _git("-C", str(destination), "fetch", "--depth", "1", "origin", source.commit)

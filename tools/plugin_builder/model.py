@@ -19,6 +19,23 @@ class Source:
     commit: str
     destination: str
     remove: Tuple[str, ...] = ()
+    subdir: str = ""
+
+
+@dataclass(frozen=True)
+class Compatibility:
+    """Declarative limits checked against facts from the selected firmware."""
+
+    firmware_versions: Tuple[str, ...] = ()
+    target_subdirs: Tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class EnvironmentFacts:
+    """Firmware facts available to the planner before compiling packages."""
+
+    firmware_version: str | None = None
+    target_subdir: str | None = None
 
 
 @dataclass(frozen=True)
@@ -34,6 +51,9 @@ class Module:
     conflicts: Tuple[str, ...]
     sources: Tuple[Source, ...]
     minimum_go: str | None = None
+    compatibility: Compatibility | None = None
+    default_enabled: bool = True
+    overlays: Tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)

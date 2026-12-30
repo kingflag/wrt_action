@@ -2,7 +2,9 @@
 
 Each resolved build target has its own default module list in
 `devices/<device>/targets/<owner>/<repo>/<branch>/plugins.yml`. All ten
-current target lists contain all 20 modules. The workflow's `plugins` input
+current target lists contain the 20 default-enabled modules.
+`istore-quickstart` is an explicit opt-in module until its third-party UI is
+hardware-validated. The workflow's `plugins` input
 defaults to `default`, which reads the selected target's file; `none` produces
 firmware with no optional modules. Selecting a third-party module fetches its
 declared source repository at a pinned full commit.
@@ -99,6 +101,7 @@ third-party repositories whose commits are pinned in the module manifest.
 | `passwall` | PassWall proxy panel and Xray core | `luci-app-passwall` | ImmortalWrt feeds |
 | `docker` | Docker Engine + LuCI Docker Man | `luci-app-dockerman` | ImmortalWrt feeds |
 | `https-dns-proxy` | DNS-over-HTTPS proxy service and LuCI | `https-dns-proxy`, `luci-app-https-dns-proxy` | ImmortalWrt feeds |
+| `istore-quickstart` | iStoreOS Quickstart dashboard, iStore and task services (opt-in initial integration for 24.10 mediatek/filogic) | `quickstart`, `luci-app-quickstart`, `luci-app-store`, `luci-lib-taskd`, `luci-lib-xterm`, `taskd` | pinned `linkease/*` sources |
 | `ttyd` | Web terminal | `luci-app-ttyd` | ImmortalWrt feeds |
 | `diskman` | Disk and filesystem manager | `luci-app-diskman` | ImmortalWrt feeds |
 | `samba4` | Samba 4 server and LuCI | `luci-app-samba4` | ImmortalWrt feeds |
@@ -210,6 +213,23 @@ Rules enforced by the loader:
 - `minimum_go` is an optional numeric minimum such as `"1.26.4"`. After feeds
   are installed, a module that cannot be satisfied is warned about and skipped
   together with its dependents; the independent remaining modules still build.
+- `default_enabled: false` keeps an experimental or device-specific module out
+  of the target default lists; it remains selectable by explicit module ID.
+- `compatibility` is optional and currently accepts `firmware_versions` and
+  `target_subdirs`. The planner receives those facts from the resolved target.
+  An incompatible explicitly selected module is warned about and skipped while
+  independent modules continue.
+- A source may set `subdir` to materialize only one package directory from a
+  pinned multi-package Git repository. Symlinks inside a selected subdirectory
+  are rejected.
+- A module directory may contain an `overlay/` tree. Its regular files are
+  copied below OpenWrt's `files/` only when the module is selected. The
+  `install-overlays` command records installed files in
+  `.wrt-action-plugin-overlays.json`, rejects conflicting contents from two
+  modules, and removes stale tool-managed overlays on a later build. The
+  initial `istore-quickstart` integration deliberately ships no overlay: the
+  old `istore_backend.lua` temperature patch from third-party actions must be
+  revalidated against the currently pinned frontend before enabling it.
 
 Run the local checks from the repository root:
 

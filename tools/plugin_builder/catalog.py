@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import replace
 from pathlib import Path, PurePosixPath
 from typing import Dict, Iterable, Mapping, Tuple
 
 from .compatibility import parse_go_version
-from .model import Module, PluginError, Source
+from .model import Compatibility, Module, PluginError, Source
 
 _ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _PACKAGE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9.+_-]*$")
@@ -28,8 +29,11 @@ _MODULE_KEYS = {
     "config",
     "sources",
     "minimum_go",
+    "compatibility",
+    "default_enabled",
 }
-_SOURCE_KEYS = {"name", "url", "commit", "dest", "remove"}
+_SOURCE_KEYS = {"name", "url", "commit", "dest", "remove", "subdir"}
+_COMPATIBILITY_KEYS = {"firmware_versions", "target_subdirs"}
 
 
 def _text(value: object, label: str) -> str:
@@ -90,13 +94,34 @@ def _source_from_dict(raw: Mapping[str, object], module_id: str, index: int) -> 
         path = _relative_path(item, f"{label}.remove")
         if path.parts[0] not in {"feeds", "package"}:
             raise PluginError(f"{label}.remove may only target feeds/ or package/")
+    subdir = ""
+    if "subdir" in raw:
+        subdir = str(_relative_path(_text(raw["subdir"], f"{label}.subdir"), f"{label}.subdir"))
     return Source(
         name=name,
         url=url,
         commit=commit,
         destination=str(destination),
         remove=remove,
+        subdir=subdir,
     )
+
+
+def _compatibility(value: object, label: str) -> Compatibility | None:
+    if value is None:
+        return None
+    if not isinstance(value, dict):
+        raise PluginError(f"{label} must be an object")
+    unknown = set(value) - _COMPATIBILITY_KEYS
+    if unknown:
+        raise PluginError(f"{label} has unknown fields: {', '.join(sorted(unknown))}")
+    parsed = {}
+    for key in _COMPATIBILITY_KEYS:
+        items = _string_list(value.get(key, []), f"{label}.{key}")
+        if any(not item.strip() or any(ch.isspace() for ch in item) for item in items):
+            raise PluginError(f"{label}.{key} entries must be non-empty strings without whitespace")
+        parsed[key] = items
+    return Compatibility(**parsed)
 
 
 def _module_from_mapping(raw: Mapping[str, object], directory: str) -> Module:
@@ -109,6 +134,8 @@ def _module_from_mapping(raw: Mapping[str, object], directory: str) -> Module:
         "config",
         "sources",
         "minimum_go",
+        "compatibility",
+        "default_enabled",
     }
     if missing:
         raise PluginError(f"{directory}: missing fields: {', '.join(sorted(missing))}")
@@ -154,6 +181,9 @@ def _module_from_mapping(raw: Mapping[str, object], directory: str) -> Module:
         _source_from_dict(item, module_id, index)
         for index, item in enumerate(sources_raw)
     )
+    default_enabled = raw.get("default_enabled", True)
+    if not isinstance(default_enabled, bool):
+        raise PluginError(f"{directory}.default_enabled must be true or false")
     return Module(
         id=module_id,
         title=title,
@@ -164,6 +194,8 @@ def _module_from_mapping(raw: Mapping[str, object], directory: str) -> Module:
         conflicts=conflicts,
         sources=sources,
         minimum_go=minimum_go,
+        compatibility=_compatibility(raw.get("compatibility"), f"{directory}.compatibility"),
+        default_enabled=default_enabled,
     )
 
 
@@ -199,7 +231,22 @@ class ModuleCatalog:
                 raise PluginError(f"{child.name}/module.json: {error}") from error
             if not isinstance(raw, dict):
                 raise PluginError(f"{child.name}/module.json must contain an object")
-            modules.append(_module_from_mapping(raw, child.name))
+            module = _module_from_mapping(raw, child.name)
+            overlay_root = child / "overlay"
+            overlays = []
+            if overlay_root.is_symlink():
+                raise PluginError(f"{child.name}: overlay directory must not be a symlink")
+            if overlay_root.exists():
+                if not overlay_root.is_dir():
+                    raise PluginError(f"{child.name}: overlay must be a directory")
+                for path in sorted(overlay_root.rglob("*")):
+                    if path.is_symlink():
+                        raise PluginError(f"{child.name}: overlay files must not be symlinks")
+                    if path.is_file():
+                        relative = path.relative_to(overlay_root).as_posix()
+                        _relative_path(relative, f"{child.name}.overlay")
+                        overlays.append(relative)
+            modules.append(replace(module, overlays=tuple(overlays)))
         return cls(modules)
 
     def get(self, module_id: str) -> Module:

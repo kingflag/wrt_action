@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "id": "istore-quickstart",
+  "title": "iStoreOS Quickstart dashboard",
+  "description": "Quickstart dashboard, iStore app center and required services from pinned upstream sources. Opt-in initially while the UI is hardware-validated.",
+  "requires": ["aurora"],
+  "conflicts": [],
+  "packages": [
+    "quickstart",
+    "luci-app-quickstart",
+    "luci-app-store",
+    "luci-lib-taskd",
+    "luci-lib-xterm",
+    "taskd"
+  ],
+  "config": [],
+  "sources": [
+    {
+      "name": "istore-quickstart-backend",
+      "url": "https://github.com/linkease/nas-packages.git",
+      "commit": "90c875303d878e02f656a42db137b086434faeed",
+      "subdir": "network/services/quickstart",
+      "dest": "package/custom/istore/quickstart"
+    },
+    {
+      "name": "istore-quickstart-luci",
+      "url": "https://github.com/linkease/nas-packages-luci.git",
+      "commit": "4435afbf8aa87812d2383bc10893645fab87e242",
+      "subdir": "luci/luci-app-quickstart",
+      "dest": "package/custom/istore/luci-app-quickstart"
+    },
+    {
+      "name": "istore-app-store",
+      "url": "https://github.com/linkease/istore.git",
+      "commit": "326d21c5a9246f7828db4314349fb2483faf10b0",
+      "subdir": "luci/luci-app-store",
+      "dest": "package/custom/istore/luci-app-store"
+    },
+    {
+      "name": "istore-lib-taskd",
+      "url": "https://github.com/linkease/istore.git",
+      "commit": "326d21c5a9246f7828db4314349fb2483faf10b0",
+      "subdir": "luci/luci-lib-taskd",
+      "dest": "package/custom/istore/luci-lib-taskd"
+    },
+    {
+      "name": "istore-lib-xterm",
+      "url": "https://github.com/linkease/istore.git",
+      "commit": "326d21c5a9246f7828db4314349fb2483faf10b0",
+      "subdir": "luci/luci-lib-xterm",
+      "dest": "package/custom/istore/luci-lib-xterm"
+    },
+    {
+      "name": "istore-taskd",
+      "url": "https://github.com/linkease/istore.git",
+      "commit": "326d21c5a9246f7828db4314349fb2483faf10b0",
+      "subdir": "luci/taskd",
+      "dest": "package/custom/istore/taskd"
+    }
+  ],
+  "compatibility": {
+    "firmware_versions": ["24.10"],
+    "target_subdirs": ["mediatek/filogic"]
+  },
+  "default_enabled": false
+}
