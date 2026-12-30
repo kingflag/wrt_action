@@ -304,6 +304,8 @@ jobs:
             --modules-dir "$GITHUB_WORKSPACE/plugins/modules" \
             --default-selection "$TARGET_DIR/plugins.yml" \
             --openwrt-root "$OPENWRT_DIR" \
+            --firmware-version "$FIRMWARE_VERSION" \
+            --target-subdir "$TARGET_OUTPUT_SUBDIR" \
             --output "$RUNNER_TEMP/plugin-plan.json" \
             --github-env "$GITHUB_ENV" \
             --summary "$GITHUB_STEP_SUMMARY"
@@ -313,6 +315,14 @@ jobs:
           set -euo pipefail
           python3 -m tools.plugin_builder.cli install-sources \
             --plan "$PLUGIN_PLAN" \
+            --openwrt-root "$OPENWRT_DIR"
+
+      - name: Apply optional plugin overlays
+        run: |
+          set -euo pipefail
+          python3 -m tools.plugin_builder.cli install-overlays \
+            --plan "$PLUGIN_PLAN" \
+            --modules-dir "$GITHUB_WORKSPACE/plugins/modules" \
             --openwrt-root "$OPENWRT_DIR"
 
       - name: Load firmware configuration

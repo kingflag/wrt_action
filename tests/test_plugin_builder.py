@@ -11,7 +11,8 @@ from tools.plugin_builder.catalog import ModuleCatalog
 from tools.plugin_builder.compatibility import detect_go_versions
 from tools.plugin_builder.config import assignments, missing, render
 from tools.plugin_builder.documents import parse_default_document
-from tools.plugin_builder.model import PluginError, Source
+from tools.plugin_builder.model import EnvironmentFacts, PluginError, Source
+from tools.plugin_builder.overlays import install_overlays
 from tools.plugin_builder.report import env_values, manifest, markdown_summary
 from tools.plugin_builder.resolver import parse_selection, resolve
 
@@ -142,7 +143,9 @@ class CatalogTests(unittest.TestCase):
     def test_every_device_variant_defaults_to_the_entire_catalog(self) -> None:
         root = Path(__file__).resolve().parents[1]
         catalog = ModuleCatalog.from_directory(root / "plugins" / "modules")
-        expected = set(catalog.ids)
+        expected = {module.id for module in catalog if module.default_enabled}
+        self.assertIn("istore-quickstart", catalog.ids)
+        self.assertNotIn("istore-quickstart", expected)
         default_files = sorted((root / "devices").glob("*/targets/*/*/*/plugins.yml"))
         self.assertEqual(len(default_files), 10)
         for path in default_files:
@@ -354,6 +357,65 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(data["modules"][0]["id"], "with-source")
         self.assertEqual(data["sources"][0]["modules"], ["with-source"])
         self.assertEqual(data["sources"][0]["commit"], "1" * 40)
+
+    def test_istore_quickstart_module_is_optional_and_pinned(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        catalog = ModuleCatalog.from_directory(root / "plugins" / "modules")
+        module = catalog.get("istore-quickstart")
+        self.assertFalse(module.default_enabled)
+        self.assertIn("aurora", module.requires)
+        self.assertTrue(all(source.subdir for source in module.sources))
+        self.assertTrue(all(source.commit == "326d21c5a9246f7828db4314349fb2483faf10b0" for source in module.sources[2:]))
+        self.assertIn("luci-app-quickstart", module.packages)
+        self.assertIn("luci-app-store", module.packages)
+        data = manifest(resolve("istore-quickstart", catalog))
+        self.assertIn("istore-quickstart", {item["id"] for item in data["modules"]})
+        owned = [item for item in data["sources"] if "istore-quickstart" in item["modules"]]
+        self.assertEqual(len(owned), len(module.sources))
+        self.assertTrue(all(item["subdir"] for item in owned))
+
+    def test_environment_compatibility_skips_only_incompatible_module(self) -> None:
+        catalog = _catalog(
+            _definition(
+                "ui",
+                compatibility={
+                    "firmware_versions": ["24.10"],
+                    "target_subdirs": ["mediatek/filogic"],
+                },
+            ),
+            _definition("ttyd"),
+        )
+        supported = resolve("ui,ttyd", catalog, environment=EnvironmentFacts("24.10", "mediatek/filogic"))
+        self.assertEqual(supported.ids, ("ttyd", "ui"))
+        version = resolve("ui,ttyd", catalog, environment=EnvironmentFacts("25.12", "mediatek/filogic"))
+        self.assertEqual(version.ids, ("ttyd",))
+        self.assertIn("supports firmware 24.10", version.skipped[0].reason)
+        target = resolve("ui,ttyd", catalog, environment=EnvironmentFacts("24.10", "rockchip/armv8"))
+        self.assertEqual(target.ids, ("ttyd",))
+        self.assertIn("supports target mediatek/filogic", target.skipped[0].reason)
+
+    def test_overlay_install_is_idempotent_conflict_safe_and_prunes_removed_module(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            modules = root / "modules"
+            for module_id, content in (("a", "one\n"), ("b", "two\n")):
+                module_dir = modules / module_id
+                (module_dir / "overlay" / "etc").mkdir(parents=True)
+                (module_dir / "overlay" / "etc" / "test.conf").write_text(content)
+                (module_dir / "module.json").write_text(json.dumps(_definition(module_id)))
+            catalog = ModuleCatalog.from_directory(modules)
+            self.assertEqual(catalog.get("a").overlays, ("etc/test.conf",))
+            openwrt = root / "openwrt"
+            install_overlays(openwrt, modules, ["a"])
+            target = openwrt / "files" / "etc" / "test.conf"
+            self.assertEqual(target.read_text(), "one\n")
+            install_overlays(openwrt, modules, ["a"])
+            self.assertEqual(target.read_text(), "one\n")
+            with self.assertRaisesRegex(PluginError, "Overlay conflict"):
+                install_overlays(openwrt, modules, ["a", "b"])
+            self.assertEqual(target.read_text(), "one\n")
+            install_overlays(openwrt, modules, [])
+            self.assertFalse(target.exists())
 
 
 if __name__ == "__main__":

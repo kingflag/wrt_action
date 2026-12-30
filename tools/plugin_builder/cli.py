@@ -12,7 +12,8 @@ from .catalog import ModuleCatalog
 from .compatibility import detect_go_versions
 from .config import assignments, missing, render
 from .documents import parse_default_document
-from .model import PluginError, Source
+from .model import EnvironmentFacts, PluginError, Source
+from .overlays import install_overlays
 from .report import env_values, markdown_summary, write_manifest
 from .resolver import resolve
 from .sources import install_sources
@@ -38,6 +39,8 @@ def _parser() -> argparse.ArgumentParser:
         type=Path,
         help="detect available Go toolchains from this prepared OpenWrt tree",
     )
+    plan.add_argument("--firmware-version")
+    plan.add_argument("--target-subdir")
     plan.add_argument("--output", type=Path, required=True)
     plan.add_argument("--github-env", type=Path)
     plan.add_argument("--summary", type=Path)
@@ -54,6 +57,11 @@ def _parser() -> argparse.ArgumentParser:
     sources = commands.add_parser("install-sources", help="fetch pinned source trees")
     sources.add_argument("--plan", type=Path, required=True)
     sources.add_argument("--openwrt-root", type=Path, required=True)
+
+    overlays = commands.add_parser("install-overlays", help="install selected module overlays")
+    overlays.add_argument("--plan", type=Path, required=True)
+    overlays.add_argument("--modules-dir", type=Path, default=DEFAULT_MODULES)
+    overlays.add_argument("--openwrt-root", type=Path, required=True)
 
     report = commands.add_parser("export-report", help="write the shipped manifest")
     report.add_argument("--plan", type=Path, required=True)
@@ -76,6 +84,7 @@ def _sources(plan: dict) -> Iterable[Source]:
             commit=raw["commit"],
             destination=raw["dest"],
             remove=tuple(raw.get("remove", [])),
+            subdir=raw.get("subdir", ""),
         )
 
 
@@ -100,7 +109,19 @@ def _run(args: argparse.Namespace) -> None:
             if args.openwrt_root is not None
             else None
         )
-        plan = resolve(args.selection, catalog, default_modules, go_versions=go_versions)
+        environment = None
+        if args.firmware_version or args.target_subdir:
+            environment = EnvironmentFacts(
+                firmware_version=args.firmware_version,
+                target_subdir=args.target_subdir,
+            )
+        plan = resolve(
+            args.selection,
+            catalog,
+            default_modules,
+            go_versions=go_versions,
+            environment=environment,
+        )
         write_manifest(plan, args.output)
         values = env_values(plan, args.output)
         if args.github_env:
@@ -123,6 +144,15 @@ def _run(args: argparse.Namespace) -> None:
 
     if args.command == "install-sources":
         install_sources(args.openwrt_root, _sources(_load(args.plan)))
+        return
+
+    if args.command == "install-overlays":
+        plan = _load(args.plan)
+        install_overlays(
+            args.openwrt_root,
+            args.modules_dir,
+            [module["id"] for module in plan["modules"]],
+        )
         return
 
     if args.command == "render-config":
