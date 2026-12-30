@@ -15,6 +15,7 @@ from tools.plugin_builder.model import EnvironmentFacts, PluginError, Source
 from tools.plugin_builder.overlays import install_overlays
 from tools.plugin_builder.report import env_values, manifest, markdown_summary
 from tools.plugin_builder.resolver import parse_selection, resolve
+from tools.plugin_builder.sources import validate_source_tree
 
 
 def _definition(module_id: str, **overrides) -> dict:
@@ -416,6 +417,23 @@ class ConfigTests(unittest.TestCase):
             self.assertEqual(target.read_text(), "one\n")
             install_overlays(openwrt, modules, [])
             self.assertFalse(target.exists())
+
+    def test_source_tree_allows_internal_relative_symlinks_only(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            package = root / "package"
+            (package / "po" / "source").mkdir(parents=True)
+            (package / "po" / "source" / "messages.po").write_text("translation")
+            try:
+                (package / "po" / "zh_Hans").symlink_to("source", target_is_directory=True)
+            except OSError as error:
+                self.skipTest(f"Cannot create symlink on this platform: {error}")
+            validate_source_tree(package)
+            outside = root / "outside.txt"
+            outside.write_text("secret")
+            (package / "escape").symlink_to("../outside.txt")
+            with self.assertRaisesRegex(PluginError, "escaping"):
+                validate_source_tree(package)
 
 
 if __name__ == "__main__":
