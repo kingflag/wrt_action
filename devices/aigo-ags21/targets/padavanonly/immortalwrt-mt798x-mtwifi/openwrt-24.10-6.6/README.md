@@ -17,7 +17,7 @@ Personal-fork `padavanonly/immortalwrt-mt798x-mtwifi@openwrt-24.10-6.6` variant 
   rather than running that repository's DIY scripts.
 - The firmware configuration is derived from padavanonly's
   `defconfig/mt7981-ax3000_dae.config`, trimmed to the AGS21 target. Optional
-  plugin modules are controlled by [plugins.yml](plugins.yml).
+  plugin modules are enabled by each module manifest `enable` flag.
 - Friendly U-Boot/ATF: `Yuzhii0718/bl-mt798x-dhcpd` commit
   `e4cf4dc72d451dc7a86c9508390ad5a2e50743c4`, board `aigo_s21`, SoC
   `mt7981`, `SP2`, variant `default`, theme `bootstrap`.

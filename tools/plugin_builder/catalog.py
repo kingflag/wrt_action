@@ -30,7 +30,7 @@ _MODULE_KEYS = {
     "sources",
     "minimum_go",
     "compatibility",
-    "default_enabled",
+    "enable",
 }
 _SOURCE_KEYS = {"name", "url", "commit", "dest", "remove", "subdir"}
 _COMPATIBILITY_KEYS = {"firmware_versions", "target_subdirs"}
@@ -135,7 +135,6 @@ def _module_from_mapping(raw: Mapping[str, object], directory: str) -> Module:
         "sources",
         "minimum_go",
         "compatibility",
-        "default_enabled",
     }
     if missing:
         raise PluginError(f"{directory}: missing fields: {', '.join(sorted(missing))}")
@@ -181,9 +180,9 @@ def _module_from_mapping(raw: Mapping[str, object], directory: str) -> Module:
         _source_from_dict(item, module_id, index)
         for index, item in enumerate(sources_raw)
     )
-    default_enabled = raw.get("default_enabled", True)
-    if not isinstance(default_enabled, bool):
-        raise PluginError(f"{directory}.default_enabled must be true or false")
+    enable = raw.get("enable")
+    if not isinstance(enable, bool):
+        raise PluginError(f"{directory}.enable must be true or false")
     return Module(
         id=module_id,
         title=title,
@@ -195,7 +194,7 @@ def _module_from_mapping(raw: Mapping[str, object], directory: str) -> Module:
         sources=sources,
         minimum_go=minimum_go,
         compatibility=_compatibility(raw.get("compatibility"), f"{directory}.compatibility"),
-        default_enabled=default_enabled,
+        enable=enable,
     )
 
 

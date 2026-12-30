@@ -47,7 +47,7 @@ def manifest(plan: Plan) -> dict:
                 "requires": list(module.requires),
                 "conflicts": list(module.conflicts),
                 "minimum_go": module.minimum_go,
-                "default_enabled": module.default_enabled,
+                "enable": module.enable,
                 "compatibility": (
                     {
                         "firmware_versions": list(module.compatibility.firmware_versions),
@@ -127,7 +127,7 @@ def env_values(plan: Plan, plan_path: Path) -> Dict[str, str]:
     ids = ",".join(plan.ids)
     return {
         "PLUGIN_PLAN": str(plan_path),
-        "PLUGIN_SELECTION_MODE": plan.mode,
+        "PLUGIN_MODE": plan.mode,
         "PLUGIN_MODULE_IDS": ids,
         "PLUGIN_MODULE_COUNT": str(len(plan.modules)),
         "PLUGIN_MODULES_LABEL": ", ".join(plan.ids) if ids else "none",

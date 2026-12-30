@@ -225,7 +225,7 @@ class TargetCatalog:
             device = devices.get(device_id)
             if device is None:
                 raise CatalogError(f"{label}: device.json is missing or invalid")
-            for name in ("firmware.config", "required-config.txt", "required-artifacts.txt", "plugins.yml", "README.md", "output-subdir.txt"):
+            for name in ("firmware.config", "required-config.txt", "required-artifacts.txt", "README.md", "output-subdir.txt"):
                 if not (directory / name).is_file():
                     raise CatalogError(f"{label}: missing {name}")
             output_subdir = (directory / "output-subdir.txt").read_text(encoding="utf-8").strip()

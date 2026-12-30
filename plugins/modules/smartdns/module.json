@@ -1,5 +1,6 @@
 {
   "schema": 1,
+  "enable": false,
   "id": "smartdns",
   "title": "SmartDNS",
   "description": "SmartDNS server and its LuCI panel from the 25.12 feeds.",

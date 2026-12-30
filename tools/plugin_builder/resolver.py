@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
+from dataclasses import replace
 from typing import Dict, List, Sequence, Set
 
 from .catalog import ModuleCatalog
@@ -167,3 +168,27 @@ def resolve(
         mode=mode,
         skipped=skipped_modules,
     )
+
+
+def resolve_enabled(
+    catalog: ModuleCatalog,
+    *,
+    go_versions: Sequence[str] | None = None,
+    environment: EnvironmentFacts | None = None,
+) -> Plan:
+    """Resolve all modules whose own manifest has ``enable: true``.
+
+    Required dependencies are still pulled in transitively. There is no
+    per-target or per-run selection override; editing each module's manifest
+    is the single source of truth.
+    """
+
+    enabled = tuple(module.id for module in catalog if module.enable)
+    plan = resolve(
+        None,
+        catalog,
+        enabled,
+        go_versions=go_versions,
+        environment=environment,
+    )
+    return replace(plan, mode="configured")

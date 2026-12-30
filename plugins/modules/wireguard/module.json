@@ -1,5 +1,6 @@
 {
   "schema": 1,
+  "enable": false,
   "id": "wireguard",
   "title": "WireGuard VPN",
   "description": "WireGuard tools, kernel module and LuCI protocol support from the 25.12 feeds.",

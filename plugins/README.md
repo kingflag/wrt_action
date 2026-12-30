@@ -1,59 +1,19 @@
 # Optional plugin modules
 
-Each resolved build target has its own default module list in
-`devices/<device>/targets/<owner>/<repo>/<branch>/plugins.yml`. All ten
-current target lists contain the 20 default-enabled modules.
-`istore-quickstart` is an explicit opt-in module until its third-party UI is
-hardware-validated. The workflow's `plugins` input
-defaults to `default`, which reads the selected target's file; `none` produces
-firmware with no optional modules. Selecting a third-party module fetches its
-declared source repository at a pinned full commit.
+Every module is a self-contained opt-in feature declared by
+`plugins/modules/<id>/module.json`. Inclusion is controlled only by the
+module's own `"enable": true/false` field; there is no workflow plugin input,
+no comma-separated selection and no per-target `plugins.yml` list.
 
-A device default file is a small YAML document (`schema: 1`, `modules:` list):
+At present only `istore-quickstart` has `"enable": true`; the other 20 modules
+have `"enable": false`. Its required `aurora` theme is pulled in transitively.
+Change the module manifest and commit it to turn a feature on or off for all
+builds. A module with `enable: false` is still included when another enabled
+module declares it in `requires`.
 
-```yaml
-schema: 1
-modules:
-  - aurora
-  - ttyd
-```
-
-## How to use it
-
-In **Actions → Build Firmware → Run workflow**, the `plugins` input accepts:
-
-| Value | Result |
-| --- | --- |
-| `default` (or empty) | Use all IDs from the selected target's `plugins.yml` |
-| `none` | Pure firmware; no optional module, no plugin source fetch |
-| `ttyd,diskman,aurora` | Use exactly these modules instead of the default list |
-
-Explicit selections accept comma- or whitespace-separated IDs:
-
-```text
-ttyd,diskman,aurora,lucky
-```
-
-There is no wildcard: every selected ID must be listed in the catalog below.
-Unknown IDs, dependency cycles and declared conflicts fail immediately in the
-cheap planning step.
-
-Examples:
-
-```text
-openclash,docker,diskman,smartdns,ddns,wireguard,taskplan
-samba4,cifs-mount,openlist2,lucky,aurora
-```
-
-The default full build compiles both proxy panels (`openclash` and `passwall`)
-and both SMB servers (`samba4` and `ksmbd`). They are not declared as hard
-build conflicts, but enable only one service from each pair at runtime. The
-generic `conflicts` mechanism remains available for future modules that
-cannot even be built together.
-
-The default build is large: Docker, both proxy stacks and Go/Rust components
-substantially increase image size, download volume and compile time. Use
-`plugins: none` when a small pure image is needed.
+Enabling a third-party module fetches its declared sources at pinned full
+commits. A module whose `compatibility` does not match the target is reported
+with a warning and skipped without failing independent modules.
 
 ### Environment compatibility
 
@@ -101,7 +61,7 @@ third-party repositories whose commits are pinned in the module manifest.
 | `passwall` | PassWall proxy panel and Xray core | `luci-app-passwall` | ImmortalWrt feeds |
 | `docker` | Docker Engine + LuCI Docker Man | `luci-app-dockerman` | ImmortalWrt feeds |
 | `https-dns-proxy` | DNS-over-HTTPS proxy service and LuCI | `https-dns-proxy`, `luci-app-https-dns-proxy` | ImmortalWrt feeds |
-| `istore-quickstart` | iStoreOS Quickstart dashboard, iStore and task services (opt-in for 24.10 and 25.12 on mediatek/filogic; 24.10 build-verified, 25.12 pending validation) | `quickstart`, `luci-app-quickstart`, `luci-app-store`, `luci-lib-taskd`, `luci-lib-xterm`, `taskd`, `xz-utils` | pinned `linkease/*` sources |
+| `istore-quickstart` | iStoreOS Quickstart dashboard, iStore and task services (default-enabled for 24.10 and 25.12 on mediatek/filogic; both builds verified) | `quickstart`, `luci-app-quickstart`, `luci-app-store`, `luci-lib-taskd`, `luci-lib-xterm`, `taskd`, `xz-utils` | pinned `linkease/*` sources |
 | `ttyd` | Web terminal | `luci-app-ttyd` | ImmortalWrt feeds |
 | `diskman` | Disk and filesystem manager | `luci-app-diskman` | ImmortalWrt feeds |
 | `samba4` | Samba 4 server and LuCI | `luci-app-samba4` | ImmortalWrt feeds |
@@ -213,8 +173,8 @@ Rules enforced by the loader:
 - `minimum_go` is an optional numeric minimum such as `"1.26.4"`. After feeds
   are installed, a module that cannot be satisfied is warned about and skipped
   together with its dependents; the independent remaining modules still build.
-- `default_enabled: false` keeps an experimental or device-specific module out
-  of the target default lists; it remains selectable by explicit module ID.
+- `enable: true/false` is required in every module manifest. It is the single
+  global switch; there is no per-target override or runtime selection string.
 - `compatibility` is optional and currently accepts `firmware_versions` and
   `target_subdirs`. The planner receives those facts from the resolved target.
   An incompatible explicitly selected module is warned about and skipped while
@@ -223,7 +183,7 @@ Rules enforced by the loader:
   pinned multi-package Git repository. Symlinks inside a selected subdirectory
   are rejected.
 - A module directory may contain an `overlay/` tree. Its regular files are
-  copied below OpenWrt's `files/` only when the module is selected. The
+  copied below OpenWrt's `files/` only when the module is enabled. The
   `install-overlays` command records installed files in
   `.wrt-action-plugin-overlays.json`, rejects conflicting contents from two
   modules, and removes stale tool-managed overlays on a later build. The
@@ -235,17 +195,15 @@ Run the local checks from the repository root:
 
 ```text
 python3 -m unittest discover -s tests -v
-python3 -m tools.plugin_builder.cli plan --selection ttyd,aurora --output /tmp/plan.json
+python3 -m tools.plugin_builder.cli plan --output /tmp/plan.json
 ```
 
-Because every target currently defaults to the full catalog, also add the new
-`id` to each `devices/<device>/targets/<owner>/<repo>/<branch>/plugins.yml` if
-it should be part of the default build. The unit tests check that all ten
-target lists match the catalog. To verify the default plan explicitly:
+To change the build set, edit the relevant module manifest `enable` value;
+no target files need editing. The unit tests assert that every manifest has an
+explicit boolean `enable` and that the configured plan matches the enabled set.
 
 ```text
-python3 -m tools.plugin_builder.cli plan --selection default \
---default-selection devices/aigo-ags21/targets/chasey-dev/immortalwrt-mt798x-rebase/25.12/plugins.yml \
-  --output /tmp/full-plan.json
-python3 -m tools.plugin_builder.cli plan --selection none --output /tmp/pure-plan.json
+python3 -m tools.plugin_builder.cli plan --openwrt-root /path/to/openwrt \
+  --firmware-version 25.12 --target-subdir mediatek/filogic \
+  --output /tmp/plan.json
 ```

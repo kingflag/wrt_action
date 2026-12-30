@@ -14,7 +14,7 @@ from tools.plugin_builder.documents import parse_default_document
 from tools.plugin_builder.model import EnvironmentFacts, PluginError, Source
 from tools.plugin_builder.overlays import install_overlays
 from tools.plugin_builder.report import env_values, manifest, markdown_summary
-from tools.plugin_builder.resolver import parse_selection, resolve
+from tools.plugin_builder.resolver import parse_selection, resolve, resolve_enabled
 from tools.plugin_builder.sources import validate_source_tree
 
 
@@ -22,6 +22,7 @@ def _definition(module_id: str, **overrides) -> dict:
     value = {
         "schema": 1,
         "id": module_id,
+        "enable": True,
         "title": module_id.title(),
         "description": "test module",
         "requires": [],
@@ -141,29 +142,26 @@ class SelectionTests(unittest.TestCase):
 
 
 class CatalogTests(unittest.TestCase):
-    def test_every_device_variant_defaults_to_the_entire_catalog(self) -> None:
+    def test_enabled_module_manifests_define_the_build(self) -> None:
         root = Path(__file__).resolve().parents[1]
         catalog = ModuleCatalog.from_directory(root / "plugins" / "modules")
-        expected = {module.id for module in catalog if module.default_enabled}
+        expected = {module.id for module in catalog if module.enable}
         self.assertIn("istore-quickstart", catalog.ids)
-        self.assertNotIn("istore-quickstart", expected)
-        default_files = sorted((root / "devices").glob("*/targets/*/*/*/plugins.yml"))
-        self.assertEqual(len(default_files), 10)
-        for path in default_files:
-            relative = path.relative_to(root)
-            text = path.read_text(encoding="utf-8")
-            selected = parse_default_document(text)
-            self.assertEqual(set(selected), expected, str(relative))
-            plan = resolve("default", catalog, selected)
-            self.assertEqual(plan.mode, "default")
-            self.assertEqual(set(plan.ids), expected, str(relative))
+        self.assertEqual(expected, {"istore-quickstart"})
+        self.assertEqual(list((root / "devices").glob("*/targets/*/*/*/plugins.yml")), [])
+        plan = resolve_enabled(catalog)
+        self.assertEqual(plan.mode, "configured")
+        self.assertEqual(plan.ids, ("aurora", "istore-quickstart"))
 
-    def test_none_selection_remains_available_when_defaults_exist(self) -> None:
-        root = Path(__file__).resolve().parents[1]
-        catalog = ModuleCatalog.from_directory(root / "plugins" / "modules")
-        pure = resolve("none", catalog, catalog.ids)
-        self.assertEqual(pure.ids, ())
-        self.assertEqual(pure.mode, "none")
+    def test_required_dependency_is_included_even_if_own_enable_is_false(self) -> None:
+        catalog = _catalog(
+            _definition("theme", enable=False),
+            _definition("dashboard", enable=True, requires=["theme"]),
+            _definition("other", enable=False),
+        )
+        plan = resolve_enabled(catalog)
+        self.assertEqual(plan.ids, ("dashboard", "theme"))
+        self.assertEqual(plan.requested, ("dashboard",))
 
     def test_catalog_rejects_unsafe_source_destination(self) -> None:
         source = {
@@ -363,7 +361,8 @@ class ConfigTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         catalog = ModuleCatalog.from_directory(root / "plugins" / "modules")
         module = catalog.get("istore-quickstart")
-        self.assertFalse(module.default_enabled)
+        self.assertTrue(module.enable)
+        self.assertTrue(all(isinstance(item.enable, bool) for item in catalog))
         self.assertIn("aurora", module.requires)
         self.assertEqual(module.compatibility.firmware_versions, ("24.10", "25.12"))
         self.assertTrue(all(source.subdir for source in module.sources))

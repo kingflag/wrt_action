@@ -1,5 +1,6 @@
 {
   "schema": 1,
+  "enable": false,
   "id": "aurora",
   "title": "Aurora theme",
   "description": "Aurora LuCI theme and its configuration panel from two pinned third-party repositories.",
