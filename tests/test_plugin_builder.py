@@ -365,6 +365,7 @@ class ConfigTests(unittest.TestCase):
         module = catalog.get("istore-quickstart")
         self.assertFalse(module.default_enabled)
         self.assertIn("aurora", module.requires)
+        self.assertEqual(module.compatibility.firmware_versions, ("24.10", "25.12"))
         self.assertTrue(all(source.subdir for source in module.sources))
         self.assertTrue(all(source.commit == "326d21c5a9246f7828db4314349fb2483faf10b0" for source in module.sources[2:]))
         self.assertIn("luci-app-quickstart", module.packages)
