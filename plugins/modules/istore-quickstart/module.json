@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "istore-quickstart",
   "title": "iStoreOS Quickstart dashboard",
-  "description": "Quickstart dashboard, iStore app center and required services from pinned upstream sources. Opt-in initially while the UI is hardware-validated.",
+  "description": "Quickstart dashboard, iStore app center and required services from pinned upstream sources. Opt-in while the UI is hardware-validated.",
   "requires": ["aurora"],
   "conflicts": [],
   "packages": [
@@ -11,7 +11,8 @@
     "luci-app-store",
     "luci-lib-taskd",
     "luci-lib-xterm",
-    "taskd"
+    "taskd",
+    "xz-utils"
   ],
   "config": [],
   "sources": [
@@ -59,7 +60,7 @@
     }
   ],
   "compatibility": {
-    "firmware_versions": ["24.10"],
+    "firmware_versions": ["24.10", "25.12"],
     "target_subdirs": ["mediatek/filogic"]
   },
   "default_enabled": false

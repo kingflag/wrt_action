@@ -15,6 +15,7 @@ from tools.plugin_builder.model import EnvironmentFacts, PluginError, Source
 from tools.plugin_builder.overlays import install_overlays
 from tools.plugin_builder.report import env_values, manifest, markdown_summary
 from tools.plugin_builder.resolver import parse_selection, resolve
+from tools.plugin_builder.sources import validate_source_tree
 
 
 def _definition(module_id: str, **overrides) -> dict:
@@ -364,10 +365,12 @@ class ConfigTests(unittest.TestCase):
         module = catalog.get("istore-quickstart")
         self.assertFalse(module.default_enabled)
         self.assertIn("aurora", module.requires)
+        self.assertEqual(module.compatibility.firmware_versions, ("24.10", "25.12"))
         self.assertTrue(all(source.subdir for source in module.sources))
         self.assertTrue(all(source.commit == "326d21c5a9246f7828db4314349fb2483faf10b0" for source in module.sources[2:]))
         self.assertIn("luci-app-quickstart", module.packages)
         self.assertIn("luci-app-store", module.packages)
+        self.assertIn("xz-utils", module.packages)
         data = manifest(resolve("istore-quickstart", catalog))
         self.assertIn("istore-quickstart", {item["id"] for item in data["modules"]})
         owned = [item for item in data["sources"] if "istore-quickstart" in item["modules"]]
@@ -416,6 +419,23 @@ class ConfigTests(unittest.TestCase):
             self.assertEqual(target.read_text(), "one\n")
             install_overlays(openwrt, modules, [])
             self.assertFalse(target.exists())
+
+    def test_source_tree_allows_internal_relative_symlinks_only(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            package = root / "package"
+            (package / "po" / "source").mkdir(parents=True)
+            (package / "po" / "source" / "messages.po").write_text("translation")
+            try:
+                (package / "po" / "zh_Hans").symlink_to("source", target_is_directory=True)
+            except OSError as error:
+                self.skipTest(f"Cannot create symlink on this platform: {error}")
+            validate_source_tree(package)
+            outside = root / "outside.txt"
+            outside.write_text("secret")
+            (package / "escape").symlink_to("../outside.txt")
+            with self.assertRaisesRegex(PluginError, "escaping"):
+                validate_source_tree(package)
 
 
 if __name__ == "__main__":

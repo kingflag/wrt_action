@@ -37,6 +37,26 @@ def _git(*arguments: str, cwd: Path | None = None) -> None:
     subprocess.run(["git", *arguments], cwd=cwd, check=True)
 
 
+def validate_source_tree(selected: Path) -> None:
+    """Allow relative symlinks only when they stay inside the selected package."""
+
+    root = selected.resolve()
+    for child in selected.rglob("*"):
+        if not child.is_symlink():
+            continue
+        target = child.resolve(strict=False)
+        if root not in target.parents:
+            raise PluginError(
+                "Source contains a symlink escaping its selected subdir: "
+                f"{child.relative_to(selected).as_posix()}"
+            )
+        if not target.exists():
+            raise PluginError(
+                "Source contains a broken symlink: "
+                f"{child.relative_to(selected).as_posix()}"
+            )
+
+
 def install_source(openwrt_root: Path, source: Source) -> None:
     """Install one source at an exact commit after removing its declared paths."""
 
@@ -58,13 +78,8 @@ def install_source(openwrt_root: Path, source: Source) -> None:
                 raise PluginError(
                     f"Source {source.name} has no directory subdir {source.subdir!r}"
                 )
-            for child in selected.rglob("*"):
-                if child.is_symlink():
-                    raise PluginError(
-                        f"Source {source.name} contains unsupported symlink: "
-                        f"{child.relative_to(temporary).as_posix()}"
-                    )
-            shutil.copytree(selected, destination)
+            validate_source_tree(selected)
+            shutil.copytree(selected, destination, symlinks=True)
         finally:
             shutil.rmtree(temporary, ignore_errors=True)
         return
