@@ -11,7 +11,8 @@
     "luci-app-store",
     "luci-lib-taskd",
     "luci-lib-xterm",
-    "taskd"
+    "taskd",
+    "xz-utils"
   ],
   "config": [],
   "sources": [

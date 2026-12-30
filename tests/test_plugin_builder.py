@@ -370,6 +370,7 @@ class ConfigTests(unittest.TestCase):
         self.assertTrue(all(source.commit == "326d21c5a9246f7828db4314349fb2483faf10b0" for source in module.sources[2:]))
         self.assertIn("luci-app-quickstart", module.packages)
         self.assertIn("luci-app-store", module.packages)
+        self.assertIn("xz-utils", module.packages)
         data = manifest(resolve("istore-quickstart", catalog))
         self.assertIn("istore-quickstart", {item["id"] for item in data["modules"]})
         owned = [item for item in data["sources"] if "istore-quickstart" in item["modules"]]
