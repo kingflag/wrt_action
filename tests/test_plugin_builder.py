@@ -152,6 +152,12 @@ class CatalogTests(unittest.TestCase):
         plan = resolve_enabled(catalog)
         self.assertEqual(plan.mode, "configured")
         self.assertEqual(plan.ids, ("aurora", "istore-quickstart"))
+        for target_subdir in ("mediatek/filogic", "x86/64"):
+            compatible = resolve_enabled(
+                catalog,
+                environment=EnvironmentFacts("25.12", target_subdir),
+            )
+            self.assertEqual(compatible.ids, ("aurora", "istore-quickstart"))
 
     def test_required_dependency_is_included_even_if_own_enable_is_false(self) -> None:
         catalog = _catalog(

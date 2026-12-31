@@ -16,15 +16,17 @@ The source catalog is authoritative. `official` is not used as a source name:
 
 | Repository | Branch | Devices | Kernel |
 | --- | --- | --- | --- |
-| `immortalwrt/immortalwrt` | `openwrt-25.12` | BPI-R3 Mini, NanoPi R2S | Linux 6.12 |
+| `immortalwrt/immortalwrt` | `openwrt-25.12` | BPI-R3 Mini, NanoPi R2S, Generic x86-64 | Linux 6.12 |
 | `immortalwrt/immortalwrt` | `openwrt-24.10` | BPI-R3 Mini, NanoPi R2S | Linux 6.6 |
 | `chasey-dev/immortalwrt-mt798x-rebase` | `25.12` | AGS21, S20P, BPI-R3 Mini | Linux 6.12 |
 | `padavanonly/immortalwrt-mt798x-mtwifi` | `openwrt-24.10-6.6` | AGS21, S20P, BPI-R3 Mini | Linux 6.6 |
 
 The two `immortalwrt/immortalwrt` branches use upstream Linux, device profiles
 and boot-chain packages. BPI-R3 Mini uses the in-tree mainline MT76 Wi-Fi
-stack; NanoPi R2S is a Rockchip RK3328 wired router. The `chasey-dev/immortalwrt-mt798x-rebase` and
-`padavanonly` trees are downstream MediaTek vendor-Wi-Fi sources.
+stack; NanoPi R2S is a Rockchip RK3328 wired router. The 25.12 branch also
+supports the upstream `x86/64` generic profile for x86-64 PCs and virtual
+machines. The `chasey-dev/immortalwrt-mt798x-rebase` and `padavanonly` trees
+are downstream MediaTek vendor-Wi-Fi sources.
 
 `python3 -m tools.build_catalog.cli list` prints the same catalog in
 `repository → branch → devices` form.
@@ -68,7 +70,8 @@ definitions.
    `self-hosted` (dedicated WSL2 runner).
 5. Keep `build_friendly_uboot` enabled if the device supports Yuzhii
    `bl-mt798x-dhcpd` U-Boot. BPI-R3 Mini sets `uboot.enabled=false` and always
-   uses its in-tree boot-chain images.
+   uses its in-tree boot-chain images. Generic x86-64 also sets
+   `uboot.enabled=false` and uses its in-tree GRUB images.
 6. Wait for the run to finish, or use the firmware Release created at the end.
 
 GitHub's `workflow_dispatch` form uses static choice lists and cannot refresh
@@ -214,6 +217,8 @@ upstream OpenWrt or ImmortalWrt submission. Review upstream licenses.
 - [FriendlyARM NanoPi R2S](devices/nanopi-r2s/README.md)
   - [immortalwrt/immortalwrt@openwrt-25.12](devices/nanopi-r2s/targets/immortalwrt/immortalwrt/openwrt-25.12/README.md)
   - [immortalwrt/immortalwrt@openwrt-24.10](devices/nanopi-r2s/targets/immortalwrt/immortalwrt/openwrt-24.10/README.md)
+- [Generic x86-64](devices/x86-64/README.md)
+  - [immortalwrt/immortalwrt@openwrt-25.12](devices/x86-64/targets/immortalwrt/immortalwrt/openwrt-25.12/README.md)
 
 Read the target notes before switching boot layout or source line. Always keep
 UART or other recovery available and back up the original flash contents.

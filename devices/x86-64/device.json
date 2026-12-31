@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "id": "x86-64",
+  "name": "Generic x86-64",
+  "uboot": {
+    "enabled": false,
+    "note": "Generic x86-64 images use their in-tree GRUB boot chain; the MT798x friendly U-Boot build is not applicable."
+  }
+}

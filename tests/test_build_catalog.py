@@ -36,7 +36,7 @@ class TargetCatalogTests(unittest.TestCase):
             set(self.catalog.branch_options),
             {"25.12", "openwrt-24.10", "openwrt-24.10-6.6", "openwrt-25.12"},
         )
-        self.assertEqual(len(self.catalog.targets), 10)
+        self.assertEqual(len(self.catalog.targets), 11)
         expected_branches = {
             "chasey-dev/immortalwrt-mt798x-rebase": "25.12",
             "padavanonly/immortalwrt-mt798x-mtwifi": "openwrt-24.10-6.6",
@@ -57,6 +57,12 @@ class TargetCatalogTests(unittest.TestCase):
             self.assertEqual(target.device.name, "FriendlyARM NanoPi R2S")
             self.assertFalse(target.device.uboot.enabled)
             self.assertEqual(target.output_subdir, "rockchip/armv8")
+        x86 = self.catalog.resolve("immortalwrt/immortalwrt", "openwrt-25.12", "x86-64")
+        self.assertEqual(x86.device.name, "Generic x86-64")
+        self.assertEqual(x86.output_subdir, "x86/64")
+        self.assertFalse(x86.device.uboot.enabled)
+        with self.assertRaisesRegex(CatalogError, "not supported"):
+            self.catalog.resolve("immortalwrt/immortalwrt", "openwrt-24.10", "x86-64")
         for repository, branch in expected_branches.items():
             with self.assertRaisesRegex(CatalogError, "not supported"):
                 self.catalog.resolve(repository, branch, "nanopi-r2s")
@@ -83,7 +89,10 @@ class TargetCatalogTests(unittest.TestCase):
             for name in target.files:
                 self.assertTrue((target.directory / name).is_file(), str(target.directory / name))
             self.assertTrue(target.directory.as_posix().endswith(f"{target.device.id}/targets/{target.repository}/{target.branch.name}"))
-            expected_subdir = "rockchip/armv8" if target.device.id == "nanopi-r2s" else "mediatek/filogic"
+            expected_subdir = {
+                "nanopi-r2s": "rockchip/armv8",
+                "x86-64": "x86/64",
+            }.get(target.device.id, "mediatek/filogic")
             self.assertEqual(target.output_subdir, expected_subdir)
 
     def test_workflow_choices_and_defaults_match_catalog(self) -> None:

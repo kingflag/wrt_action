@@ -34,6 +34,7 @@ on:
           - aigo-ags21
           - clx-s20p
           - nanopi-r2s
+          - x86-64
       runner:
         description: "Runner target: github-hosted uses GitHub-hosted Ubuntu 24.04; self-hosted uses the dedicated WSL runner"
         required: true
@@ -476,7 +477,7 @@ jobs:
           if [[ "${UBOOT_BUILD:-false}" == "true" ]]; then
             uboot_note="- Friendly U-Boot/ATF: Yuzhii0718/bl-mt798x-dhcpd commit ${UBOOT_SOURCE_SHA}, a modified version of [hanwckf/bl-mt798x](https://github.com/hanwckf/bl-mt798x)"
           else
-            uboot_note="- Friendly U-Boot/ATF: not included for this device (its in-tree preloader/FIP images are bundled instead)"
+            uboot_note="- Friendly U-Boot/ATF: not included for this device (see the device notes for its boot chain)"
           fi
           cat > "$notes" <<EOF
           # ${DEVICE_NAME} firmware

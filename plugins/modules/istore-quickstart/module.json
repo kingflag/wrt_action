@@ -62,6 +62,6 @@
   ],
   "compatibility": {
     "firmware_versions": ["24.10", "25.12"],
-    "target_subdirs": ["mediatek/filogic"]
+    "target_subdirs": ["mediatek/filogic", "x86/64"]
   }
 }
