@@ -1,7 +1,7 @@
 # wrt_action
 
-A small personal GitHub Actions build repository for MediaTek MT798x and
-Rockchip routers.
+A small personal GitHub Actions build repository for MediaTek MT798x, Rockchip
+and Qualcomm IPQ routers.
 Builds are selected as canonical source tuples:
 
 ```text
@@ -9,17 +9,23 @@ repository → branch → device → plugins → runner
 ```
 
 The source catalog is authoritative. `official` is not used as a source name:
-`immortalwrt/immortalwrt` is the official ImmortalWrt upstream, while
-`openwrt/openwrt` would be a separate project.
+`immortalwrt/immortalwrt` is the official ImmortalWrt upstream, and
+`openwrt/openwrt` is the upstream OpenWrt project.
 
 ## Supported targets
 
 | Repository | Branch | Devices | Kernel |
 | --- | --- | --- | --- |
+| `openwrt/openwrt` | `main` | Spectrum SBE1V1K | Linux 6.18 |
 | `immortalwrt/immortalwrt` | `openwrt-25.12` | BPI-R3 Mini, NanoPi R2S | Linux 6.12 |
 | `immortalwrt/immortalwrt` | `openwrt-24.10` | BPI-R3 Mini, NanoPi R2S | Linux 6.6 |
 | `chasey-dev/immortalwrt-mt798x-rebase` | `25.12` | AGS21, S20P, BPI-R3 Mini | Linux 6.12 |
 | `padavanonly/immortalwrt-mt798x-mtwifi` | `openwrt-24.10-6.6` | AGS21, S20P, BPI-R3 Mini | Linux 6.6 |
+
+`openwrt/openwrt@main` is a pinned OpenWrt snapshot and currently targets the
+Spectrum SBE1V1K (Askey RTQ7300T) with the upstream `ath12k` Wi-Fi 7 stack.
+Its target metadata and release tags use the literal firmware version
+`SNAPSHOT`.
 
 The two `immortalwrt/immortalwrt` branches use upstream Linux, device profiles
 and boot-chain packages. BPI-R3 Mini uses the in-tree mainline MT76 Wi-Fi
@@ -67,8 +73,8 @@ definitions.
 4. Choose `runner`: `github-hosted` (default, GitHub-hosted Ubuntu 24.04) or
    `self-hosted` (dedicated WSL2 runner).
 5. Keep `build_friendly_uboot` enabled if the device supports Yuzhii
-   `bl-mt798x-dhcpd` U-Boot. BPI-R3 Mini sets `uboot.enabled=false` and always
-   uses its in-tree boot-chain images.
+   `bl-mt798x-dhcpd` U-Boot. BPI-R3 Mini and Spectrum SBE1V1K set
+   `uboot.enabled=false` and always use their in-tree boot-chain images.
 6. Wait for the run to finish, or use the firmware Release created at the end.
 
 GitHub's `workflow_dispatch` form uses static choice lists and cannot refresh
@@ -98,7 +104,7 @@ The `runner` input selects the job's `runs-on` target:
 | `self-hosted` | Dedicated WSL2 Ubuntu 24.04 runner (`self-hosted` label) | Verify preinstalled tools; no sudo | 4 |
 
 The self-hosted runner user does not need sudo. Its preinstalled tools include
-the ImmortalWrt build dependencies, `gcc-aarch64-linux-gnu`,
+the OpenWrt/ImmortalWrt build dependencies, `gcc-aarch64-linux-gnu`,
 `qemu-aarch64-static`, `python3-yaml`, `gh`, `git` and `make`.
 Both runner types use four parallel build jobs: the 23 GiB WSL VM reached
 22.3 GiB peak memory with eight jobs during a full downstream-plugin link.
@@ -193,6 +199,10 @@ This configuration is based on and modified for this build from these projects:
    — submodule pinned at `e4cf4dc72d451dc7a86c9508390ad5a2e50743c4`.
    Used for optional friendly ATF/U-Boot FIP and BL2 on supported devices.
    It is a modified downstream of `hanwckf/bl-mt798x`.
+5. **[openwrt/openwrt](https://github.com/openwrt/openwrt)** — branch `main`
+   pinned at `32f1b8d1de08670685d1721e56918fa449bb53b4` with Linux 6.18. Used
+   for the Spectrum SBE1V1K snapshot target and its upstream `ath12k` Wi-Fi
+   stack.
 
 The original projects retain their own copyrights and licenses. Downstream
 vendor-Wi-Fi packages are proprietary/restricted and are not intended for an
@@ -214,6 +224,8 @@ upstream OpenWrt or ImmortalWrt submission. Review upstream licenses.
 - [FriendlyARM NanoPi R2S](devices/nanopi-r2s/README.md)
   - [immortalwrt/immortalwrt@openwrt-25.12](devices/nanopi-r2s/targets/immortalwrt/immortalwrt/openwrt-25.12/README.md)
   - [immortalwrt/immortalwrt@openwrt-24.10](devices/nanopi-r2s/targets/immortalwrt/immortalwrt/openwrt-24.10/README.md)
+- [Spectrum SBE1V1K](devices/spectrum-sbe1v1k/README.md)
+  - [openwrt/openwrt@main](devices/spectrum-sbe1v1k/targets/openwrt/openwrt/main/README.md)
 
 Read the target notes before switching boot layout or source line. Always keep
 UART or other recovery available and back up the original flash contents.

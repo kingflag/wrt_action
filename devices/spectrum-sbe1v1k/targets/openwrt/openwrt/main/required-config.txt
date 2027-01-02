@@ -1,0 +1,16 @@
+TARGET_qualcommbe
+TARGET_qualcommbe_ipq95xx
+TARGET_DEVICE_qualcommbe_ipq95xx_DEVICE_askey_sbe1v1k
+TARGET_ROOTFS_SQUASHFS
+TARGET_ROOTFS_INITRAMFS
+PACKAGE_luci
+PACKAGE_luci-i18n-base-zh-cn
+PACKAGE_kmod-ath12k
+PACKAGE_ath12k-firmware-qcn9274
+PACKAGE_ipq-wifi-askey_sbe1v1k
+PACKAGE_kmod-phy-realtek
+PACKAGE_rtl826x-firmware
+PACKAGE_kmod-hwmon-pwmfan
+PACKAGE_kmod-leds-pwm
+PACKAGE_f2fsck
+PACKAGE_mkf2fs

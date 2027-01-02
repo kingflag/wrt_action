@@ -29,14 +29,15 @@ class TargetCatalogTests(unittest.TestCase):
             (
                 "chasey-dev/immortalwrt-mt798x-rebase",
                 "immortalwrt/immortalwrt",
+                "openwrt/openwrt",
                 "padavanonly/immortalwrt-mt798x-mtwifi",
             ),
         )
         self.assertEqual(
             set(self.catalog.branch_options),
-            {"25.12", "openwrt-24.10", "openwrt-24.10-6.6", "openwrt-25.12"},
+            {"25.12", "main", "openwrt-24.10", "openwrt-24.10-6.6", "openwrt-25.12"},
         )
-        self.assertEqual(len(self.catalog.targets), 10)
+        self.assertEqual(len(self.catalog.targets), 11)
         expected_branches = {
             "chasey-dev/immortalwrt-mt798x-rebase": "25.12",
             "padavanonly/immortalwrt-mt798x-mtwifi": "openwrt-24.10-6.6",
@@ -73,17 +74,28 @@ class TargetCatalogTests(unittest.TestCase):
             self.catalog.resolve("immortalwrt/immortalwrt", "openwrt-24.10", "bananapi-r3-mini").branch.kernel_version,
             "6.6",
         )
+        sbe = self.catalog.resolve("openwrt/openwrt", "main", "spectrum-sbe1v1k")
+        self.assertEqual(sbe.device.name, "Spectrum SBE1V1K")
+        self.assertEqual(sbe.branch.firmware_version, "SNAPSHOT")
+        self.assertEqual(sbe.branch.kernel_version, "6.18")
+        self.assertFalse(sbe.device.uboot.enabled)
+        self.assertEqual(sbe.output_subdir, "qualcommbe/ipq95xx")
+        with self.assertRaisesRegex(CatalogError, "Branch 'openwrt-25.12' is not defined for openwrt/openwrt"):
+            self.catalog.resolve("openwrt/openwrt", "openwrt-25.12", "spectrum-sbe1v1k")
 
     def test_unknown_repository_reports_available_choices(self) -> None:
-        with self.assertRaisesRegex(CatalogError, "Unknown repository.*immortalwrt/immortalwrt"):
-            self.catalog.resolve("openwrt/openwrt", "openwrt-25.12", "bananapi-r3-mini")
+        with self.assertRaisesRegex(CatalogError, "Unknown repository.*openwrt/openwrt"):
+            self.catalog.resolve("unknownvendor/unknownrepo", "main", "spectrum-sbe1v1k")
 
     def test_every_target_profile_has_required_files(self) -> None:
         for target in self.catalog.targets:
             for name in target.files:
                 self.assertTrue((target.directory / name).is_file(), str(target.directory / name))
             self.assertTrue(target.directory.as_posix().endswith(f"{target.device.id}/targets/{target.repository}/{target.branch.name}"))
-            expected_subdir = "rockchip/armv8" if target.device.id == "nanopi-r2s" else "mediatek/filogic"
+            expected_subdir = {
+                "nanopi-r2s": "rockchip/armv8",
+                "spectrum-sbe1v1k": "qualcommbe/ipq95xx",
+            }.get(target.device.id, "mediatek/filogic")
             self.assertEqual(target.output_subdir, expected_subdir)
 
     def test_workflow_choices_and_defaults_match_catalog(self) -> None:

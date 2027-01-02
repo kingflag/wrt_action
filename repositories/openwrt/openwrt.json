@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "repository": "openwrt/openwrt",
+  "display_name": "OpenWrt upstream",
+  "branches": {
+    "main": {
+      "firmware_version": "SNAPSHOT",
+      "kernel_version": "6.18",
+      "ref": "32f1b8d1de08670685d1721e56918fa449bb53b4",
+      "description": "OpenWrt main snapshot source for the Spectrum SBE1V1K."
+    }
+  }
+}

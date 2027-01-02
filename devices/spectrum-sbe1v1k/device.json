@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "id": "spectrum-sbe1v1k",
+  "name": "Spectrum SBE1V1K",
+  "uboot": {
+    "enabled": false,
+    "note": "The device uses its stock U-Boot and the OpenWrt in-tree eMMC images. The optional Yuzhii MT798x-friendly U-Boot is not applicable."
+  }
+}

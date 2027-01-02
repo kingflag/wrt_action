@@ -1,0 +1,3 @@
+*askey_sbe1v1k-squashfs-factory.bin
+*askey_sbe1v1k-squashfs-sysupgrade.bin
+*askey_sbe1v1k-initramfs-uImage.itb

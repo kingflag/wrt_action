@@ -12,7 +12,8 @@ from .model import Branch, CatalogError, Device, Repository, Target, Uboot
 _REPOSITORY = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 _BRANCH = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 _DEVICE_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-_FIRMWARE_VERSION = re.compile(r"^[0-9]+\.[0-9]+$")
+_FIRMWARE_VERSION = re.compile(r"^(?:[0-9]+\.[0-9]+|SNAPSHOT)$")
+_KERNEL_VERSION = re.compile(r"^[0-9]+\.[0-9]+$")
 _REF = re.compile(r"^[0-9a-f]{40}$")
 _OUTPUT_SUBDIR = re.compile(r"^[a-z0-9_-]+/[a-z0-9_-]+$")
 _REPOSITORY_KEYS = {"schema", "repository", "display_name", "branches"}
@@ -63,8 +64,8 @@ def _branch(raw: object, repository: str, name: str, label: str) -> Branch:
     kernel_version = _text(raw, "kernel_version", label)
     ref = _text(raw, "ref", label)
     if not _FIRMWARE_VERSION.fullmatch(firmware_version):
-        raise CatalogError(f"{label}.firmware_version must look like 25.12")
-    if not _FIRMWARE_VERSION.fullmatch(kernel_version):
+        raise CatalogError(f"{label}.firmware_version must look like 25.12 or SNAPSHOT")
+    if not _KERNEL_VERSION.fullmatch(kernel_version):
         raise CatalogError(f"{label}.kernel_version must look like 6.12")
     if not _REF.fullmatch(ref):
         raise CatalogError(f"{label}.ref must be a full lowercase commit SHA")

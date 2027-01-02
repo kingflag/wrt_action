@@ -13,6 +13,7 @@ on:
         options:
           - chasey-dev/immortalwrt-mt798x-rebase
           - immortalwrt/immortalwrt
+          - openwrt/openwrt
           - padavanonly/immortalwrt-mt798x-mtwifi
       branch:
         description: Branch of the selected repository
@@ -24,6 +25,7 @@ on:
           - openwrt-24.10
           - "25.12"
           - openwrt-24.10-6.6
+          - main
       device:
         description: Target device (combination is validated against the source catalog)
         required: true
@@ -34,6 +36,7 @@ on:
           - aigo-ags21
           - clx-s20p
           - nanopi-r2s
+          - spectrum-sbe1v1k
       runner:
         description: "Runner target: github-hosted uses GitHub-hosted Ubuntu 24.04; self-hosted uses the dedicated WSL runner"
         required: true
@@ -157,7 +160,7 @@ jobs:
             -o /tmp/init_build_environment.sh
           sudo -E bash /tmp/init_build_environment.sh
 
-          # The ImmortalWrt init script replaces APT sources and performs a full
+          # The dependency init script replaces APT sources and performs a full
           # upgrade, so install the tiny U-Boot toolchain again afterwards.
           sudo apt-get -qq update
           sudo apt-get -qq install -y --no-install-recommends \
@@ -224,7 +227,7 @@ jobs:
           echo "UBOOT_BL2_NAME=$(basename "${bl2s[0]}")" >> "$GITHUB_ENV"
           ls -lh "$UBOOT_DIST_DIR"
 
-      - name: Clone selected ImmortalWrt firmware source
+      - name: Clone selected firmware source
         run: |
           set -euo pipefail
           source_dir="$OPENWRT_DIR"
@@ -349,7 +352,7 @@ jobs:
           cd "$OPENWRT_DIR"
           make download -j"$BUILD_JOBS" || make download -j1 V=s
 
-      - name: Build ImmortalWrt firmware
+      - name: Build firmware
         run: |
           cd "$OPENWRT_DIR"
           make -j"$BUILD_JOBS" || make -j1 V=s
@@ -487,13 +490,13 @@ jobs:
           ${uboot_note}
 
           Device: ${DEVICE_NAME} (${DEVICE})
-          Target: ${TARGET_ID} (ImmortalWrt ${FIRMWARE_VERSION}, Linux ${KERNEL_VERSION})
+          Target: ${TARGET_ID} (${FIRMWARE_VERSION}, Linux ${KERNEL_VERSION})
           Friendly U-Boot included: ${UBOOT_BUILD}
           Optional plugin mode: ${PLUGIN_MODE}
           Optional plugin modules: ${PLUGIN_MODULES_LABEL}
           Optional plugins skipped: ${PLUGIN_SKIPPED_LABEL}
-          Wi-Fi stack: selected by the target source (mainline mt76 or downstream vendor driver).
-          This is a personal-fork build, not an official ImmortalWrt release.
+          Wi-Fi stack: selected by the target source (mainline mt76/ath12k or downstream vendor driver).
+          This is a personal-fork build, not an official OpenWrt or ImmortalWrt release.
 
           Build time: ${BUILD_TIME_SHANGHAI} (Asia/Shanghai)
           Workflow run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}

@@ -25,7 +25,7 @@ An optional module can declare the minimum Go toolchain it needs, for example:
 }
 ```
 
-The plan is made after the selected ImmortalWrt feeds are installed. The
+The plan is made after the selected firmware feeds are installed. The
 planner reads the Go versions offered by `feeds/packages/lang/golang` and
 checks each selected module that declares `minimum_go`.
 
@@ -43,6 +43,13 @@ keeps it. The pinned `openwrt-24.10` feed offers only Go 1.23.12, so that build
 warns, omits `openlist2`, and packs the other compatible plugins. The shipped
 `plugins-manifest.json` and `build-info.txt` record the included and skipped
 modules.
+
+The current default-enabled `istore-quickstart` module declares compatibility
+only with firmware versions `24.10` and `25.12` and selected target
+subdirectories. OpenWrt `main` snapshots report `SNAPSHOT`, and the Spectrum
+SBE1V1K uses `qualcommbe/ipq95xx`; both `istore-quickstart` and its required
+`aurora` theme are therefore not included for that target. The skipped
+`istore-quickstart` module and its reason are recorded in the plugin manifest.
 
 This check covers the declared Go requirement (the current environment
 constraint). It is not a general "ignore every compiler error" mechanism:
