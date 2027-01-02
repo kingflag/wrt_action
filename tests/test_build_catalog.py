@@ -105,7 +105,7 @@ class TargetCatalogTests(unittest.TestCase):
         self.assertEqual(dispatch["repository"]["options"], list(self.catalog.repository_options))
         self.assertEqual(set(dispatch["branch"]["options"]), set(self.catalog.branch_options))
         self.assertEqual(set(dispatch["device"]["options"]), set(self.catalog.device_options))
-        self.assertEqual(dispatch["runner"]["default"], "github-hosted")
+        self.assertEqual(dispatch["runner"]["default"], "self-hosted")
         self.assertEqual(set(dispatch["runner"]["options"]), {"github-hosted", "self-hosted"})
         self.assertIn("inputs.runner == 'github-hosted' && 'ubuntu-24.04'", workflow["jobs"]["build"]["runs-on"])
         target = self.catalog.resolve(

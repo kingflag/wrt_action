@@ -40,7 +40,7 @@ on:
       runner:
         description: "Runner target: github-hosted uses GitHub-hosted Ubuntu 24.04; self-hosted uses the dedicated WSL runner"
         required: true
-        default: github-hosted
+        default: self-hosted
         type: choice
         options:
           - github-hosted

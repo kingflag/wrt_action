@@ -70,8 +70,8 @@ definitions.
    repositories, so the validator always checks the full tuple.
 3. Plugin inclusion is configured by each `plugins/modules/<id>/module.json`
    through `"enable": true/false`. The workflow has no plugin selection input.
-4. Choose `runner`: `github-hosted` (default, GitHub-hosted Ubuntu 24.04) or
-   `self-hosted` (dedicated WSL2 runner).
+4. Choose `runner`: `self-hosted` (default, dedicated WSL2 runner) or
+   `github-hosted` (GitHub-hosted Ubuntu 24.04).
 5. Keep `build_friendly_uboot` enabled if the device supports Yuzhii
    `bl-mt798x-dhcpd` U-Boot. BPI-R3 Mini and Spectrum SBE1V1K set
    `uboot.enabled=false` and always use their in-tree boot-chain images.
@@ -100,8 +100,8 @@ The `runner` input selects the job's `runs-on` target:
 
 | `runner` | Actual runner | Setup | Build jobs |
 | --- | --- | --- | ---: |
-| `github-hosted` (default) | GitHub-hosted `ubuntu-24.04` runner | Clean workspace and install dependencies automatically | 4 |
-| `self-hosted` | Dedicated WSL2 Ubuntu 24.04 runner (`self-hosted` label) | Verify preinstalled tools; no sudo | 4 |
+| `self-hosted` (default) | Dedicated WSL2 Ubuntu 24.04 runner (`self-hosted` label) | Verify preinstalled tools; no sudo | 4 |
+| `github-hosted` | GitHub-hosted `ubuntu-24.04` runner | Clean workspace and install dependencies automatically | 4 |
 
 The self-hosted runner user does not need sudo. Its preinstalled tools include
 the OpenWrt/ImmortalWrt build dependencies, `gcc-aarch64-linux-gnu`,
