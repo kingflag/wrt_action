@@ -4,6 +4,7 @@ TARGET_DEVICE_qualcommbe_ipq95xx_DEVICE_askey_sbe1v1k
 TARGET_ROOTFS_SQUASHFS
 TARGET_ROOTFS_INITRAMFS
 PACKAGE_luci
+LUCI_LANG_zh_Hans
 PACKAGE_luci-i18n-base-zh-cn
 PACKAGE_kmod-ath12k
 PACKAGE_ath12k-firmware-qcn9274
